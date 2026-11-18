@@ -6,7 +6,9 @@ We compare lidar, vision, and EKF-fused odometry (wheel + IMU + camera) as input
 **RTAB-Map**, evaluated against simulation ground truth (ATE, RPE, map accuracy, ghost obstacles, failure rate).
 
 EECE 5550 Mobile Robotics, Fall 2026, Northeastern University — Michael Chu, Nikhil Khot, Alyssa Wu.
-Proposal: [`Deliverables/EECE5550 Project Proposal.docx.pdf`](Deliverables/EECE5550%20Project%20Proposal.docx.pdf)
+Proposal: [`Deliverables/EECE5550 Project Proposal.docx.pdf`](Deliverables/EECE5550%20Project%20Proposal.docx.pdf) ·
+How we build it (architecture, same workspace on every machine, pipeline, stages + owners):
+[`Project Log/Implementation Proposal.pdf`](Project%20Log/Implementation%20Proposal.pdf)
 
 ## Quick start
 
@@ -32,6 +34,24 @@ Run the simulation (Gazebo window + custom Waffle + RViz2), then drive with the 
 ros2 launch tb3_slam_sim sim.launch.py
 ros2 run turtlebot3_teleop teleop_keyboard
 ```
+
+## Who does what
+
+One sensor per member (proposal Sec. V). Stage numbers are from the Implementation Proposal; status is in
+[`Progress.md`](Project%20Log/Progress.md).
+
+| Member | Sensor | Configs | Main tasks |
+|---|---|---|---|
+| Michael | Lidar | A, B | Setup kit + robot (0.1 ✅), worlds (1.1), route follower (1.2), dev clips + official bags (1.3, 1.4), baseline (2.1), lidar odometry (3.3) |
+| Nikhil | IMU + EKF | D | Noise injection (3.1), custom EKF (3.2), evaluation v1 with Michael (2.2) |
+| Alyssa | Camera | C, E | RTAB-Map pipeline (3.4), full evaluation with Michael (3.5) |
+
+**Your first tasks (everyone):**
+
+1. **Set up your machine (Stage 0.2):** follow the Quick start above. Done when `--check` shows every line "ok",
+   `smoke_test.sh` ends in PASSED, and your version manifest is in `Code/setup/manifests/` (commit it on a branch
+   `setup/<your-name>` and open a pull request — see *Team workflow* below and `Code/setup/README.md` step 3).
+2. **Sensor notes (Stage 0.3):** half a page on your sensor's strengths and limits for SLAM, in `Deliverables/`.
 
 ## Repo layout
 
@@ -109,5 +129,16 @@ step that differs runs on one machine only. Either way, every number in the repo
 
 ## Team workflow
 
-`git pull` before you start, `git push` when you're done. Never commit rosbags or `build/ install/ log/`
+`main` must always build and pass the smoke test, so **nobody commits to `main` directly**:
+
+```bash
+git checkout main && git pull          # start from the latest main
+git checkout -b feat/<task>            # one branch per task, e.g. feat/ekf, feat/noise, setup/<your-name>
+# ... work, git add, git commit ...
+git push -u origin feat/<task>         # then on GitHub: "Compare & pull request"
+```
+
+One teammate reviews the pull request, then it's merged into `main`. Before the 100 runs we tag the frozen
+pipeline `v1.0-runs`; every official result must come from that tag. Never commit rosbags or `build/ install/ log/`
 (the `.gitignore` blocks them). Build with `cd ~/eece5550_ws && colcon build --symlink-install`.
+More git commands: [`Command List.md`](Project%20Log/Command%20List.md) §11.

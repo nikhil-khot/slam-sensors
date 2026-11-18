@@ -122,7 +122,8 @@ bash smoke_test.sh                         # opens Gazebo + RViz2 for ~1 min, mu
 bash setup_ros2_humble_wsl.sh --manifest   # writes ~/eece5550_env_<you>.txt
 ```
 
-Copy your `eece5550_env_<you>.txt` into `Code/setup/manifests/` in the repo (commit + push it) and compare it with
+Copy your `eece5550_env_<you>.txt` into `Code/setup/manifests/` in the repo (commit it on a branch such as
+`setup/<your-name>` and open a pull request — see the main README's *Team workflow*) and compare it with
 `reference_env.txt` there (in `Code/setup`: `diff manifests/reference_env.txt manifests/eece5550_env_<you>.txt`):
 
 - **apt lines:** the version before `-1jammy` / `-1~jammy` must match, for example `ros-gz 0.244.26`,
@@ -178,7 +179,8 @@ Evaluate a run (the analysis venv is on your PATH): `evo_ape bag2 ~/bags/test_ru
 - **Build and run in Ubuntu (`~/eece5550_ws`).** The repo lives either inside Ubuntu or in a local Windows
   folder linked into the workspace (step 2). **Never in OneDrive**: its sync fights git and colcon.
 - **Code lives in the git repo** https://github.com/mic0430/EECE5550_Proj. The repo's `.gitattributes` keeps
-  every file on Unix line endings. Pull before you start (`git pull`), push when done.
+  every file on Unix line endings. Work on a branch and open a pull request — never commit to `main` directly
+  (see the main README's *Team workflow*).
 - **Rosbags get large** (camera images especially). Keep them in `~/bags`, never in git.
 
 ## Troubleshooting

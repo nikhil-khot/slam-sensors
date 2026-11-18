@@ -145,14 +145,20 @@ evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is alway
 
 Repo: https://github.com/mic0430/EECE5550_Proj (private — ask mic0430 for access) · working copy: `~/eece5550_ws/src/EECE5550`
 
+**Workflow:** `main` always builds and passes the smoke test, so nobody commits to `main` directly. One branch per
+task → push it → open a pull request on GitHub → one teammate reviews → merge.
+
 | Command | What it does |
 |---|---|
 | `git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550` | First time: get the repo into your workspace |
-| `git pull` | **Start of every session:** get teammates' changes |
+| `git checkout main && git pull` | **Before starting a task:** get the latest `main` |
+| `git checkout -b feat/<task>` | New branch for the task, e.g. `feat/ekf`, `feat/noise`, `setup/<your-name>` |
 | `git status` | What changed / what's staged |
 | `git add <file>` · `git add -A` | Stage changes |
-| `git commit -m "short message"` | Save a snapshot locally |
-| `git push` | **End of session:** upload your commits |
+| `git commit -m "short message"` | Save a snapshot locally (on your branch) |
+| `git push -u origin feat/<task>` | Upload the branch (first push; later just `git push`). Then on GitHub: **Compare & pull request** |
+| `git checkout main && git pull` · `git branch -d feat/<task>` | After the pull request is merged: back to `main`, delete your local branch |
+| `git fetch --prune` | Forget branches that were deleted on GitHub |
 | `git log --oneline -10` | Last 10 commits |
 | `git diff` | Unstaged changes, line by line |
 
