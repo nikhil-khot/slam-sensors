@@ -45,7 +45,10 @@ EECE5550/
 │       ├── worlds/test_room.sdf       6 m x 5 m room with 3 obstacles, for checking robot and sensors
 │       ├── config/bridge.yaml         Which Gazebo topics become which ROS topics (no odom/ground-truth TF on purpose)
 │       ├── rviz/sim.rviz              RViz2 layout: robot, lidar, wheel odometry, RGB + depth images
-│       └── scripts/odom_to_tf.py      Publishes odom -> base_footprint TF from /odom (live viewing; replay configs)
+│       ├── scripts/odom_to_tf.py      Publishes odom -> base_footprint TF from /odom (live viewing; replay configs)
+│       ├── tools/lab_layout.py        Lab layout, single source: walls, furniture, posters, route + clearance check;
+│       │                                draws the floor plan (later also writes lab_static/lab_dynamic.sdf + ground-truth map)
+│       └── docs/lab_floor_plan.png    Top-down floor plan of the lab world (draft for review)
 ├── Project Log/
 │   ├── Progress.md                    Overall %, Level 1/2/3 task lists, key decisions, session log
 │   ├── Stages.md                      Fixed reference: every stage (0-6), its tasks, owners, what they involve, done-when, timeline

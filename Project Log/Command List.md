@@ -77,6 +77,7 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `ign topic -l` | List Gazebo-side topics (before the bridge) |
 | `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
 | `pkill -f "ign gazebo"` | Kill a stuck or leftover Gazebo |
+| `~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py` | (from the repo folder) Check the lab layout's route clearances and redraw `Code/tb3_slam_sim/docs/lab_floor_plan.png` |
 
 ## 5. SLAM 🐧
 

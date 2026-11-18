@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Lab world layout -- single source of truth (Stage 1.1).
+
+One description of the lab (walls, furniture, posters, route) that everything else is made from:
+  now:    a top-down floor plan for review          -> Code/tb3_slam_sim/docs/lab_floor_plan.png
+  later:  worlds/lab_static.sdf + lab_dynamic.sdf (Gazebo) and the ground-truth grid for map accuracy
+
+Coordinates: metres, origin at the room's south-west inner corner, x east, y north.
+Furniture is modelled as solid blocks so the lidar (0.13 m above the floor) sees it. Posters sit in the
+0.1-0.9 m band: the camera is 0.10 m high with a 60 x 47 deg view, so from 1.5 m it sees a wall up to ~0.75 m.
+
+Run with the team venv (has matplotlib):
+  ~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py
+"""
+import math
+from pathlib import Path
+
+ROOM_W, ROOM_H = 10.0, 8.0      # inner size (m)
+WALL_T, WALL_H = 0.15, 2.5      # wall thickness / height (m)
+LIDAR_RANGE = 3.5               # m (LDS-01, matches the robot model)
+ROBOT_RADIUS = 0.21             # m, half-diagonal of the Waffle footprint
+
+# name: (x0, y0, x1, y1, height_m)
+BOXES = {
+    "Lab bench":    (3.50, 3.60, 6.50, 4.40, 0.90),
+    "Bench (L)":    (6.50, 3.60, 7.30, 5.40, 0.90),
+    "Shelves":      (0.00, 0.80, 0.45, 2.60, 1.80),
+    "Partition":    (0.00, 5.00, 0.90, 5.15, 2.00),
+    "Cabinet":      (4.20, 0.00, 5.40, 0.60, 1.00),
+    "Crate":        (9.35, 4.20, 9.95, 4.80, 0.60),
+    "Desk":         (8.80, 7.20, 10.0, 8.00, 0.75),
+    "Bookshelf":    (2.50, 7.55, 4.50, 8.00, 1.80),
+}
+# name: (cx, cy, radius, height_m)
+CYLINDERS = {
+    "Pillar": (8.60, 0.90, 0.25, WALL_H),
+    "Barrel": (1.00, 7.00, 0.30, 0.90),
+}
+# Poster / texture panels on inner faces: (x0, y0, x1, y1), 0.1-0.9 m high
+POSTERS = [
+    # south wall (y = 0)
+    (1.0, 0.0, 1.8, 0.0), (2.6, 0.0, 3.4, 0.0), (6.2, 0.0, 7.0, 0.0), (7.6, 0.0, 8.2, 0.0),
+    # east wall (x = 10)
+    (10.0, 1.2, 10.0, 2.0), (10.0, 2.8, 10.0, 3.6), (10.0, 5.4, 10.0, 6.2),
+    # north wall (y = 8)
+    (1.6, 8.0, 2.3, 8.0), (5.0, 8.0, 5.8, 8.0), (6.4, 8.0, 7.2, 8.0), (7.8, 8.0, 8.6, 8.0),
+    # west wall (x = 0)
+    (0.0, 3.2, 0.0, 4.0), (0.0, 6.0, 0.0, 6.8),
+    # island faces the route passes
+    (4.0, 3.6, 4.8, 3.6), (5.4, 3.6, 6.2, 3.6), (7.3, 4.0, 7.3, 4.8), (4.0, 4.4, 4.8, 4.4),
+]
+# Counter-clockwise loop around the island, back to the start for loop closure
+START = (1.8, 2.0, 0.0)         # x, y, yaw (rad)
+ROUTE = [(1.8, 2.0), (8.6, 2.0), (8.6, 6.4), (1.8, 6.4), (1.8, 2.0)]
+ROUTE_SPEED = 0.13              # m/s -> ~3 min loop
+
+# ----------------------------------------------------------------------------- geometry checks
+
+
+def _dist_point_box(px, py, b):
+    x0, y0, x1, y1 = b[:4]
+    dx = max(x0 - px, 0.0, px - x1)
+    dy = max(y0 - py, 0.0, py - y1)
+    return math.hypot(dx, dy)
+
+
+def _route_samples(step=0.05):
+    pts = []
+    for (ax, ay), (bx, by) in zip(ROUTE, ROUTE[1:]):
+        n = max(1, int(math.hypot(bx - ax, by - ay) / step))
+        pts += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n)]
+    return pts
+
+
+def route_length():
+    return sum(math.hypot(bx - ax, by - ay) for (ax, ay), (bx, by) in zip(ROUTE, ROUTE[1:]))
+
+
+def check_layout():
+    """Clearance from the route to every obstacle and wall; nearest surface along the route."""
+    worst = {}
+    nearest_surface = 0.0
+    for px, py in _route_samples():
+        dists = {}
+        for name, b in BOXES.items():
+            dists[name] = _dist_point_box(px, py, b)
+        for name, (cx, cy, r, _) in CYLINDERS.items():
+            dists[name] = math.hypot(px - cx, py - cy) - r
+        dists["walls"] = min(px, py, ROOM_W - px, ROOM_H - py)
+        for k, d in dists.items():
+            worst[k] = min(worst.get(k, 1e9), d)
+        nearest_surface = max(nearest_surface, min(dists.values()))
+    return worst, nearest_surface
+
+
+# ----------------------------------------------------------------------------- floor plan
+
+# Reference palette (dataviz skill, light mode): route = slot 1 blue, posters = slot 2 orange,
+# lidar range = slot 3 aqua. Furniture and walls are neutral, text is ink.
+SURFACE, INK, INK2 = "#fcfcfb", "#0b0b0b", "#52514e"
+BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+WALL_GRAY, FURN_FILL, FURN_EDGE, GRID = "#52514e", "#d9d8d3", "#8a8984", "#e6e5e1"
+
+
+def draw_floor_plan(out_png):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle, Circle, FancyArrowPatch
+    from matplotlib.lines import Line2D
+
+    fig, ax = plt.subplots(figsize=(11, 9), dpi=130)
+    fig.patch.set_facecolor(SURFACE)
+    ax.set_facecolor(SURFACE)
+
+    # 1 m grid, recessive
+    ax.set_xticks(range(0, 11)); ax.set_yticks(range(0, 9))
+    ax.grid(color=GRID, linewidth=0.8, zorder=0)
+    ax.tick_params(colors=INK2, labelsize=9, length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+
+    # walls (outside the inner faces)
+    t = WALL_T
+    for x, y, w, h in [(-t, -t, ROOM_W + 2 * t, t), (-t, ROOM_H, ROOM_W + 2 * t, t),
+                       (-t, 0, t, ROOM_H), (ROOM_W, 0, t, ROOM_H)]:
+        ax.add_patch(Rectangle((x, y), w, h, facecolor=WALL_GRAY, edgecolor="none", zorder=3))
+
+    # furniture
+    for name, (x0, y0, x1, y1, h) in BOXES.items():
+        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=FURN_FILL, edgecolor=FURN_EDGE,
+                               linewidth=1.0, hatch="////" if name == "Partition" else None, zorder=2))
+    for name, (cx, cy, r, h) in CYLINDERS.items():
+        ax.add_patch(Circle((cx, cy), r, facecolor=FURN_FILL, edgecolor=FURN_EDGE, linewidth=1.0, zorder=2))
+
+    # selective direct labels (ink, never the series colour)
+    label_at = {
+        "Lab bench": (5.0, 4.0), "Bench (L)": (7.4, 5.1, "left"), "Shelves": (0.62, 1.7, "left"),
+        "Partition": (1.0, 5.32, "left"), "Cabinet": (4.8, 0.78), "Crate": (9.65, 4.98),
+        "Desk": (9.4, 7.6), "Bookshelf": (3.5, 7.37), "Pillar": (8.6, 0.42), "Barrel": (1.0, 7.48),
+    }
+    for name, spec in label_at.items():
+        x, y = spec[0], spec[1]
+        ha = spec[2] if len(spec) > 2 else "center"
+        ax.text(x, y, name, ha=ha, va="center", fontsize=8.5, color=INK2, zorder=6)
+
+    # posters / textured panels on wall and island faces
+    for x0, y0, x1, y1 in POSTERS:
+        ax.plot([x0, x1], [y0, y1], color=ORANGE, linewidth=5, solid_capstyle="butt", zorder=4)
+
+    # route + direction arrows
+    rx, ry = zip(*ROUTE)
+    ax.plot(rx, ry, color=BLUE, linewidth=2, zorder=5)
+    for (ax0, ay0), (bx, by) in zip(ROUTE, ROUTE[1:]):
+        mx, my = (ax0 + bx) / 2, (ay0 + by) / 2
+        dx, dy = (bx - ax0), (by - ay0)
+        n = math.hypot(dx, dy)
+        ax.add_patch(FancyArrowPatch((mx - 0.25 * dx / n, my - 0.25 * dy / n),
+                                     (mx + 0.25 * dx / n, my + 0.25 * dy / n),
+                                     arrowstyle="-|>", mutation_scale=16, color=BLUE, zorder=5))
+
+    # start pose
+    sx, sy, syaw = START
+    ax.plot(sx, sy, marker="o", markersize=9, markerfacecolor=SURFACE, markeredgecolor=INK,
+            markeredgewidth=2, zorder=7)
+    ax.annotate("Start / finish", (sx, sy), xytext=(sx + 0.15, sy - 0.45), fontsize=9, color=INK, zorder=7)
+
+    # lidar reach from one point on the route
+    lx, ly = 3.4, 2.0
+    reach = Circle((lx, ly), LIDAR_RANGE, fill=False, edgecolor=AQUA, linewidth=1.5,
+                   linestyle=(0, (5, 4)), zorder=1)
+    ax.add_patch(reach)
+    room = Rectangle((0, 0), ROOM_W, ROOM_H, transform=ax.transData)
+    reach.set_clip_path(room)  # walls block the lidar
+    ax.plot(lx, ly, marker="o", markersize=5, color=AQUA, zorder=6)
+
+    ax.set_xlim(-0.6, ROOM_W + 0.6)
+    ax.set_ylim(-0.6, ROOM_H + 0.6)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (m)", color=INK2, fontsize=10)
+    ax.set_ylabel("y (m)", color=INK2, fontsize=10)
+
+    L = route_length()
+    ax.set_title("lab_static — floor plan (draft for review)", loc="left", fontsize=14, color=INK, pad=26)
+    ax.text(0.0, 1.015, f"{ROOM_W:.0f} × {ROOM_H:.0f} m room · route {L:.1f} m counter-clockwise "
+            f"≈ {L / ROUTE_SPEED / 60:.1f} min at {ROUTE_SPEED} m/s · lab_dynamic = same layout + 2–3 moving obstacles",
+            transform=ax.transAxes, fontsize=9.5, color=INK2)
+
+    handles = [
+        Line2D([], [], color=WALL_GRAY, linewidth=6, label="Walls (2.5 m high)"),
+        Rectangle((0, 0), 1, 1, facecolor=FURN_FILL, edgecolor=FURN_EDGE, label="Furniture (solid, lidar sees it)"),
+        Line2D([], [], color=ORANGE, linewidth=5, label="Posters / textures (0.1–0.9 m high, for the camera)"),
+        Line2D([], [], color=BLUE, linewidth=2, marker=">", markersize=7, label="Route (ground-truth waypoints)"),
+        Line2D([], [], color=AQUA, linewidth=1.5, linestyle=(0, (5, 4)), label="Lidar reach (3.5 m) from one point"),
+    ]
+    leg = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
+                    fontsize=9, labelcolor=INK2)
+    fig.tight_layout()
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_png, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    worst, nearest = check_layout()
+    print(f"route length {route_length():.1f} m, ~{route_length() / ROUTE_SPEED / 60:.1f} min at {ROUTE_SPEED} m/s")
+    print("closest approach of the robot centre to each obstacle (m):")
+    for k, d in sorted(worst.items(), key=lambda kv: kv[1]):
+        flag = "OK" if d - ROBOT_RADIUS >= 0.3 else "TIGHT"
+        print(f"  {k:<10} {d:5.2f}  (gap to robot edge {d - ROBOT_RADIUS:4.2f})  {flag}")
+    print(f"farthest the robot ever is from its nearest surface: {nearest:.2f} m (lidar reach {LIDAR_RANGE} m)")
+    out = Path(__file__).resolve().parents[1] / "docs" / "lab_floor_plan.png"
+    draw_floor_plan(out)
+    print(f"floor plan -> {out}")
