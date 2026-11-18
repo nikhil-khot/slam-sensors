@@ -8,6 +8,7 @@ Tasks, stage numbers and owners follow the
 | Date | Overall (core) | Level 1 | Level 2 | Level 3 (extra credit) | Note |
 |---|---|---|---|---|---|
 | 2026-11-11 | **7%** | 17% | 0% | 0% | Setup kit (Gazebo Fortress) + repo ready; custom Waffle done and verified (smoke test: lidar, camera, IMU, odometry, ground truth, SLAM map) |
+| 2026-11-18 | **9%** | 22% | 0% | 0% | Reference laptop re-verified; private team repo; worlds started (draft floor plan for review) |
 
 **How the % is calculated**
 - Each task scores ⬜ Not started = 0, 🟡 In progress = 50, ✅ Done = 100.
@@ -18,7 +19,7 @@ Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) 
 
 ---
 
-## Level 1 — Framework, baseline, evaluation  (17%)
+## Level 1 — Framework, baseline, evaluation  (22%)
 
 | # | Task | Owner | Status | Done when | Notes |
 |---|---|---|---|---|---|
@@ -27,7 +28,7 @@ Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) 
 | 0.2 | Every machine set up | all | 🟡 | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | Reference laptop ✅ (re-verified 2026-11-18: manifest identical to `reference_env.txt`, smoke test PASSED). Windows/WSL2 teammate ⬜. M2 Mac teammate ⬜ (Ubuntu 22.04 ARM64 VM — first real Mac test, report anything that fails). Steps: README *Who does what* |
 | 0.3 | Sensor review (lidar, IMU, camera, ultrasonic) | each owner | ⬜ | ½-page notes per sensor in `Deliverables/` | Strengths and limits of each sensor for SLAM |
 | **1** | **Data** | | | | |
-| 1.1 | Static + dynamic worlds | Michael | ⬜ | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | `worlds/lab_static.sdf`: ~10 × 8 m indoor layout, textured walls + posters (RTAB-Map needs visual features), furniture-size obstacles. `worlds/lab_dynamic.sdf`: same + 2–3 obstacles on fixed, timed paths crossing **near** the route, never blocking it |
+| 1.1 | Static + dynamic worlds | Michael | 🟡 | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | Draft floor plan on branch `feat/worlds` (`Code/tb3_slam_sim/docs/lab_floor_plan.png`, made by `tools/lab_layout.py`), awaiting review. `worlds/lab_static.sdf`: ~10 × 8 m indoor layout, textured walls + posters (RTAB-Map needs visual features), furniture-size obstacles. `worlds/lab_dynamic.sdf`: same + 2–3 obstacles on fixed, timed paths crossing **near** the route, never blocking it |
 | 1.2 | Route follower | Michael | ⬜ | 3 runs in a row, no teleop, path difference < 2 cm between runs | Waypoints driven with the **ground-truth pose**, so the path is identical in both worlds and independent of the sensors under test. ~3 min, returns to start (loop closure) |
 | 1.3 | Dev clips shared | Michael | ⬜ | 30 s clip of each world in the shared folder | Lets everyone build their stage before the official bags exist |
 | 1.4 | Two official bags | Michael | ⬜ | Both recorded, checksums in `datasets.yaml`, commit + manifest noted | One machine (the reference laptop), built-in noise off so nothing is random, MCAP (`-s mcap`), `sim.launch.py gui:=false rviz:=false odom_tf:=false`. Each bag records **all sensors at once** — configs A–F are applied at replay. Topics: `/scan /imu /odom /joint_states /camera/image_raw /camera/camera_info /camera/depth/image_raw /camera/depth/camera_info /ground_truth /tf_static /robot_description /clock /cmd_vel`. No point clouds. ~6–12 GB per 3-min bag |
@@ -108,4 +109,5 @@ Only after Stage 4.
 - New private team repo: https://github.com/mic0430/EECE5550_Proj.
 - Added the Implementation Proposal (`Project Log/Implementation Proposal.pdf`); Progress now follows its stages, with owners.
 - Team workflow is now branch per task + pull request + review (README *Team workflow*, Command List §11). README gained *Who does what* and everyone's first tasks.
-- **Next:** teammates set up their machines (0.2) and write their sensor notes (0.3); Michael builds the worlds (1.1) and the route follower (1.2).
+- Started the worlds (1.1): one layout script (`Code/tb3_slam_sim/tools/lab_layout.py`) describes the 10 × 8 m lab — walls, furniture as solid blocks (lidar is 0.13 m high), posters 0.1–0.9 m high (camera is 0.10 m high), 22.4 m counter-clockwise route (~3 min) with ≥ 0.49 m clearance — and draws a floor plan for review. Later it also writes `lab_static.sdf` / `lab_dynamic.sdf` and the ground-truth map. On branch `feat/worlds`, not merged yet.
+- **Next:** teammates set up their machines (0.2) and write their sensor notes (0.3); Michael reviews the floor plan, then the 3D worlds (1.1) and the route follower (1.2).
