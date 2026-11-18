@@ -109,5 +109,6 @@ Only after Stage 4.
 - New private team repo: https://github.com/mic0430/EECE5550_Proj.
 - Added the Implementation Proposal (`Project Log/Implementation Proposal.pdf`); Progress now follows its stages, with owners.
 - Team workflow is now branch per task + pull request + review (README *Team workflow*, Command List §11). README gained *Who does what* and everyone's first tasks.
+- Setup guides (README Quick start, `Code/setup/README.md` step 2, Command List §11) now set up the GitHub login **before** cloning, since the repo is private: Windows/WSL2 reuses Git for Windows' login (tested), Mac VM uses a GitHub token.
 - Started the worlds (1.1): one layout script (`Code/tb3_slam_sim/tools/lab_layout.py`) describes the 10 × 8 m lab — walls, furniture as solid blocks (lidar is 0.13 m high), posters 0.1–0.9 m high (camera is 0.10 m high), 22.4 m counter-clockwise route (~3 min) with ≥ 0.49 m clearance — and draws a floor plan for review. Later it also writes `lab_static.sdf` / `lab_dynamic.sdf` and the ground-truth map. On branch `feat/worlds`, not merged yet.
 - **Next:** teammates set up their machines (0.2) and write their sensor notes (0.3); Michael reviews the floor plan, then the 3D worlds (1.1) and the route follower (1.2).
