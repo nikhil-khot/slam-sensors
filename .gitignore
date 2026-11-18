@@ -1,0 +1,13 @@
+# colcon build outputs (in case someone builds inside the repo)
+build/
+install/
+log/
+
+# Rosbags and other large data -- shared separately, never through git
+*.mcap
+*.db3
+bags/
+
+# Python
+__pycache__/
+*.pyc

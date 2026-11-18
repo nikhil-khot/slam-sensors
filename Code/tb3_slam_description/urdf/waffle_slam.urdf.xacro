@@ -1,0 +1,284 @@
+<?xml version="1.0"?>
+<!--
+  TurtleBot3 Waffle for the EECE 5550 "Sensors in SLAM" project (Gazebo Fortress).
+
+  Geometry, inertia and meshes come from turtlebot3_description (ROBOTIS, Apache-2.0).
+  Changes vs. the stock simulation model:
+    - 640x480 RGB-D camera (stock: 1920x1080 RGB only)  -> RTAB-Map can run, bags stay small
+    - /ground_truth odometry: the true pose straight from the simulator
+    - NO built-in sensor noise: all noise is added later, from a fixed seed, on the recorded bags
+    - Gazebo does NOT publish the odom -> base_footprint TF: each configuration supplies its own
+  Sensor <gazebo> blocks are ignored outside Gazebo, so this package builds on every machine (ARM included).
+-->
+<robot name="waffle_slam" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- ===================== Tunable settings ===================== -->
+  <xacro:property name="lidar_rate"       value="5"/>      <!-- Hz (LDS-01) -->
+  <xacro:property name="lidar_samples"    value="360"/>
+  <xacro:property name="lidar_min"        value="0.12"/>   <!-- m -->
+  <xacro:property name="lidar_max"        value="3.5"/>    <!-- m -->
+  <xacro:property name="imu_rate"         value="200"/>    <!-- Hz -->
+  <xacro:property name="odom_rate"        value="30"/>     <!-- Hz, wheel odometry -->
+  <xacro:property name="gt_rate"          value="50"/>     <!-- Hz, ground truth -->
+  <xacro:property name="cam_rate"         value="15"/>     <!-- Hz -->
+  <xacro:property name="cam_width"        value="640"/>
+  <xacro:property name="cam_height"       value="480"/>
+  <xacro:property name="cam_hfov"         value="1.047"/>  <!-- rad (60 deg) -->
+  <xacro:property name="cam_near"         value="0.1"/>    <!-- m -->
+  <xacro:property name="cam_far"          value="10.0"/>   <!-- m -->
+  <xacro:property name="wheel_separation" value="0.287"/>  <!-- m -->
+  <xacro:property name="wheel_radius"     value="0.033"/>  <!-- m -->
+  <xacro:property name="mesh"             value="file://$(find turtlebot3_description)/meshes"/>
+
+  <!-- ===================== Materials ===================== -->
+  <material name="dark"><color rgba="0.3 0.3 0.3 1.0"/></material>
+  <material name="light_black"><color rgba="0.4 0.4 0.4 1.0"/></material>
+
+  <!-- ===================== Body (from turtlebot3_waffle.urdf) ===================== -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.010" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="-0.064 0 0.0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh}/bases/waffle_base.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="light_black"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.064 0 0.047" rpy="0 0 0"/>
+      <geometry><box size="0.266 0.266 0.094"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.3729096e+00"/>
+      <inertia ixx="8.7002718e-03" ixy="-4.7576583e-05" ixz="1.1160499e-04"
+               iyy="8.6195418e-03" iyz="-3.5422299e-06" izz="1.4612727e-02"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="wheel" params="side y mesh_file">
+    <joint name="wheel_${side}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="wheel_${side}_link"/>
+      <origin xyz="0.0 ${y} 0.023" rpy="-1.57 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+    <link name="wheel_${side}_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="1.57 0 0"/>
+        <geometry><mesh filename="${mesh}/wheels/${mesh_file}" scale="0.001 0.001 0.001"/></geometry>
+        <material name="dark"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><cylinder length="0.018" radius="${wheel_radius}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0"/>
+        <mass value="2.8498940e-02"/>
+        <inertia ixx="1.1175580e-05" ixy="-4.2369783e-11" ixz="-5.9381719e-09"
+                 iyy="1.1192413e-05" iyz="-1.4400107e-11" izz="2.0712558e-05"/>
+      </inertial>
+    </link>
+    <gazebo reference="wheel_${side}_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <kp>500000.0</kp>
+      <kd>10.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.1</maxVel>
+      <fdir1>1 0 0</fdir1>
+    </gazebo>
+  </xacro:macro>
+  <xacro:wheel side="left"  y="0.144"  mesh_file="left_tire.stl"/>
+  <xacro:wheel side="right" y="-0.144" mesh_file="right_tire.stl"/>
+
+  <xacro:macro name="caster" params="side y">
+    <joint name="caster_back_${side}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="caster_back_${side}_link"/>
+      <origin xyz="-0.177 ${y} -0.004" rpy="-1.57 0 0"/>
+    </joint>
+    <link name="caster_back_${side}_link">
+      <collision>
+        <origin xyz="0 0.001 0" rpy="0 0 0"/>
+        <geometry><box size="0.030 0.009 0.020"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0"/>
+        <mass value="0.005"/>
+        <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+      </inertial>
+    </link>
+    <!-- casters slide freely -->
+    <gazebo reference="caster_back_${side}_link">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+  </xacro:macro>
+  <xacro:caster side="right" y="-0.064"/>
+  <xacro:caster side="left"  y="0.064"/>
+
+  <!-- ===================== Sensor frames (from turtlebot3_waffle.urdf) ===================== -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0.0 0 0.068" rpy="0 0 0"/>
+  </joint>
+  <link name="imu_link"/>
+
+  <joint name="scan_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_scan"/>
+    <origin xyz="-0.064 0 0.122" rpy="0 0 0"/>
+  </joint>
+  <link name="base_scan">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh}/sensors/lds.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="dark"/>
+    </visual>
+    <collision>
+      <origin xyz="0.015 0 -0.0065" rpy="0 0 0"/>
+      <geometry><cylinder length="0.0315" radius="0.055"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.114"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <origin xyz="0.064 -0.065 0.094" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+  </joint>
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57 0 1.57"/>
+      <geometry><mesh filename="${mesh}/sensors/r200.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.003 0.065 0.007" rpy="0 0 0"/>
+      <geometry><box size="0.012 0.132 0.020"/></geometry>
+    </collision>
+  </link>
+
+  <!-- RGB and depth come from ONE RGB-D sensor, so both share this frame (registered depth) -->
+  <joint name="camera_rgb_joint" type="fixed">
+    <origin xyz="0.005 0.018 0.013" rpy="0 0 0"/>
+    <parent link="camera_link"/>
+    <child link="camera_rgb_frame"/>
+  </joint>
+  <link name="camera_rgb_frame"/>
+
+  <joint name="camera_rgb_optical_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+    <parent link="camera_rgb_frame"/>
+    <child link="camera_rgb_optical_frame"/>
+  </joint>
+  <link name="camera_rgb_optical_frame"/>
+
+  <!-- ===================== Gazebo sensors (no <noise> blocks on purpose) ===================== -->
+  <gazebo reference="base_scan">
+    <sensor name="lidar" type="gpu_lidar">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>${lidar_rate}</update_rate>
+      <topic>/scan</topic>
+      <ignition_frame_id>base_scan</ignition_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>${lidar_samples}</samples>
+            <resolution>1</resolution>
+            <min_angle>0.0</min_angle>
+            <max_angle>6.28</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>${lidar_min}</min>
+          <max>${lidar_max}</max>
+          <resolution>0.015</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <always_on>true</always_on>
+      <update_rate>${imu_rate}</update_rate>
+      <topic>/imu</topic>
+      <ignition_frame_id>imu_link</ignition_frame_id>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="camera_rgb_frame">
+    <sensor name="rgbd_camera" type="rgbd_camera">
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+      <update_rate>${cam_rate}</update_rate>
+      <topic>/camera</topic>
+      <ignition_frame_id>camera_rgb_optical_frame</ignition_frame_id>
+      <camera>
+        <horizontal_fov>${cam_hfov}</horizontal_fov>
+        <image>
+          <width>${cam_width}</width>
+          <height>${cam_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip>
+          <near>${cam_near}</near>
+          <far>${cam_far}</far>
+        </clip>
+        <depth_camera>
+          <clip>
+            <near>${cam_near}</near>
+            <far>${cam_far}</far>
+          </clip>
+        </depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- ===================== Gazebo model plugins ===================== -->
+  <gazebo>
+    <!-- Wheels: /cmd_vel in, wheel odometry /odom out (from wheel joint motion, like real encoders).
+         Its TF goes to a Gazebo-only topic that is never bridged to ROS. -->
+    <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">
+      <left_joint>wheel_left_joint</left_joint>
+      <right_joint>wheel_right_joint</right_joint>
+      <wheel_separation>${wheel_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <odom_publish_frequency>${odom_rate}</odom_publish_frequency>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_footprint</child_frame_id>
+      <tf_topic>/gz_only/wheel_odom_tf</tf_topic>
+    </plugin>
+
+    <!-- Wheel joint angles -> /joint_states (robot_state_publisher turns them into wheel TFs) -->
+    <plugin filename="ignition-gazebo-joint-state-publisher-system" name="ignition::gazebo::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+
+    <!-- Ground truth: the robot's true pose in the world -> /ground_truth -->
+    <plugin filename="ignition-gazebo-odometry-publisher-system" name="ignition::gazebo::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_publish_frequency>${gt_rate}</odom_publish_frequency>
+      <odom_topic>/ground_truth</odom_topic>
+      <tf_topic>/gz_only/ground_truth_tf</tf_topic>
+      <dimensions>3</dimensions>
+    </plugin>
+  </gazebo>
+
+</robot>

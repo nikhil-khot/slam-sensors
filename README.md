@@ -1,0 +1,113 @@
+# EECE 5550 — Sensors in SLAM
+
+How much does sensor fusion help 2D SLAM, especially around moving obstacles? A simulated **TurtleBot3 Waffle**
+(ROS 2 Humble + Gazebo Fortress) drives a scripted route through a **static** and a **dynamic** indoor world.
+We compare lidar, vision, and EKF-fused odometry (wheel + IMU + camera) as input to **slam_toolbox** /
+**RTAB-Map**, evaluated against simulation ground truth (ATE, RPE, map accuracy, ghost obstacles, failure rate).
+
+EECE 5550 Mobile Robotics, Fall 2026, Northeastern University — Michael Chu, Nikhil Khot, Alyssa Wu.
+Proposal: [`Deliverables/EECE5550 Project Proposal.docx.pdf`](Deliverables/EECE5550%20Project%20Proposal.docx.pdf)
+
+## Quick start
+
+You need **Ubuntu 22.04**: WSL2 on Windows, or a VM on a Mac (see [`Code/setup/README.md`](Code/setup/README.md) steps 1 / 1b).
+
+```bash
+sudo apt update && sudo apt install -y git
+mkdir -p ~/eece5550_ws/src
+git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550
+cd ~/eece5550_ws/src/EECE5550/Code/setup
+bash setup_ros2_humble_wsl.sh            # installs everything (sudo password once, ~15-30 min)
+source ~/.bashrc
+bash setup_ros2_humble_wsl.sh --check    # every line "ok"
+bash smoke_test.sh                       # Gazebo -> sensors -> slam_toolbox -> RViz2, must PASS
+```
+
+Every machine gets the same full setup, Apple Silicon Macs included (Gazebo Fortress has ARM builds; inside a
+Mac VM the simulation runs slower).
+
+Run the simulation (Gazebo window + custom Waffle + RViz2), then drive with the keyboard in a second terminal:
+
+```bash
+ros2 launch tb3_slam_sim sim.launch.py
+ros2 run turtlebot3_teleop teleop_keyboard
+```
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| [`Code/setup/`](Code/setup/) | Environment setup kit: installer, smoke test, version manifests |
+| [`Code/tb3_slam_description/`](Code/tb3_slam_description/) | Our TurtleBot3 Waffle: 640×480 RGB-D camera, `/ground_truth`, noise-free sensors |
+| [`Code/tb3_slam_sim/`](Code/tb3_slam_sim/) | Gazebo Fortress worlds, launch file, ROS bridge config, RViz2 layout |
+| `Code/` | All project code — more ROS packages (route follower, EKF, noise injection) and evaluation scripts go here |
+| [`Project Log/Progress.md`](Project%20Log/Progress.md) | Status (% done), Level 1/2/3 tasks, key decisions, session log |
+| [`Project Log/Command List.md`](Project%20Log/Command%20List.md) | Tested commands: WSL, Gazebo, SLAM, RViz2, rosbag, git, evo |
+| [`Project Log/Structure.md`](Project%20Log/Structure.md) | What every folder and file is for |
+| [`Deliverables/`](Deliverables/) | Proposal (later: report, slides) |
+
+## The official dataset: two rosbags, recorded once
+
+**mic0430 runs the simulation once and records two official rosbags.** They are the benchmark dataset that
+every configuration and every noise seed is evaluated on, and they're shared with the whole team.
+
+| Official bag | World | Contents |
+|---|---|---|
+| **Static** | Indoor layout, nothing moves | Scripted ~3-min route; all sensors at once (lidar, IMU, wheel odometry, 640×480 RGB-D camera) + ground-truth pose |
+| **Dynamic** | Same layout + 2–3 obstacles moving on fixed, timed paths | Exactly the same route, sensors and settings |
+
+Both are recorded on one machine, with Gazebo's built-in sensor noise **off**, so nothing in the simulation is random.
+
+**Why mic0430 records them:** all official data has to come from a *single* machine (see below), and it should be
+the fastest one: the simulation renders its sensors on the CPU, so inside a Mac VM it runs too slowly for a
+clean recording. mic0430's laptop already runs the full simulation and passed the end-to-end smoke test, so it's
+the recording machine. Any fast member *could* do it — what matters is that it's one machine, once.
+
+### Why record once instead of everyone running their own simulation?
+
+1. **Gazebo isn't repeatable across machines — or even across runs.** The stock sensors add random noise with a
+   new seed every launch. CPU load, GPU and simulation speed change exactly when commands and sensor messages
+   arrive, and slower machines drop camera frames. Two people running "the same" simulation get different data,
+   so differences between configs would mix sensor effects with machine effects.
+2. **Configs A–F are processing choices, not separate simulations.** Each config reads a different set of topics
+   from the same recording, so one recording per world is all we need. Every config is then compared on
+   identical input — which is what lets us say the differences come from the sensors alone.
+3. **The noise is ours, and it's seeded.** Wheel slip, Gaussian noise and IMU bias are added *after* recording
+   from a fixed random seed, so all 10 seeds per condition are reproducible on any machine.
+4. **Everyone can contribute.** Replaying bags is quick and gives the same input on every team machine (the M2's
+   VM included, where live simulation is slow), so the 100 runs (conditions 1–10 × 10 seeds) can be split
+   across the team.
+
+### How a result is produced
+
+```
+official bag ──> seeded noise injection ──> EKF (Configs D/E/F) ──> slam_toolbox / RTAB-Map ──> evo
+                                                                     (ATE, RPE, map accuracy, ghost obstacles, failure rate)
+```
+
+### Why benchmark the machines before splitting the work?
+
+Using the same two bags removes all *simulation* differences — but the *processing* still runs on three different
+computers (two Windows laptops and an M2 Mac VM), and a few things could still differ:
+
+- **SLAM runs in real time.** slam_toolbox and RTAB-Map process the bag as it plays; a slower machine can skip or
+  delay scans and build a slightly different map.
+- **Different hardware.** x86 vs. ARM CPUs and different graphics drivers can round numbers slightly differently.
+- **Different software versions.** One package updated on one laptop but not another silently changes results.
+
+If any of these mattered, a difference between two configs might come from *whose laptop ran it* instead of from
+the sensors — and the whole comparison would be meaningless. So, once, before the 100 runs are shared out:
+
+1. The reference machine runs a small test (Condition 1 + Condition 7, seed 1, on the official bag) **3 times** to
+   measure its own run-to-run spread.
+2. Every other machine runs the **same test once**.
+3. We compare: the noisy data (must be **identical**), the EKF trajectory (difference **≈ 0**), and ATE / RPE /
+   map accuracy (within the reference machine's own spread).
+
+**If they match**, any run can be done on any machine and everyone's results can be pooled. **If they don't**, the
+step that differs runs on one machine only. Either way, every number in the report is trustworthy.
+
+## Team workflow
+
+`git pull` before you start, `git push` when you're done. Never commit rosbags or `build/ install/ log/`
+(the `.gitignore` blocks them). Build with `cd ~/eece5550_ws && colcon build --symlink-install`.

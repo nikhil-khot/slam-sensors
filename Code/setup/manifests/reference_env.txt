@@ -1,0 +1,23 @@
+# EECE 5550 environment manifest -- 2026-11-11T16:27:48-05:00 -- chula
+os        Ubuntu 22.04.5 LTS
+kernel    6.18.33.2-microsoft-standard-WSL2
+renderer  D3D12 (NVIDIA GeForce RTX 4050 Laptop GPU)
+mem       7.6Gi   cpus 12
+# apt
+libignition-gazebo6 6.18.0-1~jammy
+ros-humble-desktop 0.10.0-1jammy.20260916.003705
+ros-humble-robot-localization 3.5.4-1jammy.20260915.212411
+ros-humble-ros-gz 0.244.26-1jammy.20260916.004151
+ros-humble-ros-gz-bridge 0.244.26-1jammy.20260915.210000
+ros-humble-ros-gz-sim 0.244.26-1jammy.20260907.235058
+ros-humble-rosbag2-storage-mcap 0.15.17-1jammy.20260908.085225
+ros-humble-rtabmap-ros 0.23.13-1jammy.20261011.115255
+ros-humble-slam-toolbox 2.6.10-1jammy.20260916.003050
+ros-humble-turtlebot3-description 2.3.6-1jammy.20260907.200214
+# python venv
+evo==1.38.0
+matplotlib==3.10.9
+numpy==2.2.6
+pandas==2.3.3
+rosbags==0.11.9
+scipy==1.15.3

@@ -1,0 +1,171 @@
+# Command List — EECE 5550 "Sensors in SLAM"
+
+Commands used in this project, grouped by task. **Shared with the team.**
+
+- 🪟 = run in **Windows PowerShell**
+- 🐧 = run in the **Ubuntu 22.04 terminal** (WSL)
+- `<you>` = your Windows username · `<linux-user>` = your Ubuntu username
+
+Everything here was tested on the reference laptop on 2026-11-11 unless marked *(planned)*.
+
+**Mac users:** sections 1–2 are Windows/WSL-only. Run every 🐧 command in your Ubuntu VM's terminal instead
+(the simulation runs slower in a VM). See `Code/setup/README.md` step 1b.
+
+---
+
+## 1. WSL basics 🪟
+
+| Command | What it does |
+|---|---|
+| `wsl ~` | Open Ubuntu (default distro) in your Linux home folder |
+| `wsl -d Ubuntu-22.04` | Open a specific distro. Use this if 22.04 isn't your default |
+| `wsl -l -v` | List distros, running/stopped, WSL version (must be **2**) |
+| `wsl --status` | Show default distro and version |
+| `wsl --set-default Ubuntu-22.04` | Make 22.04 the default |
+| `wsl --shutdown` | Stop all of WSL. Needed after editing `.wslconfig`; also the fix for a "stuck" WSL |
+| `wsl --terminate Ubuntu-22.04` | Stop only this distro |
+| `wsl --update` | Update WSL + WSLg (the graphics support) |
+| `wsl --install -d Ubuntu-22.04` | **First time only, as Administrator** — install Ubuntu 22.04 |
+
+**Several terminals at once:** ROS needs 3–4 terminals (Gazebo, SLAM, RViz2, teleop/recording). In **Windows Terminal**, `Alt+Shift+D` splits the current pane. Or open more tabs from the Start menu → *Ubuntu 22.04*.
+
+## 2. Moving between Windows and Ubuntu files
+
+| Where | Command | What it does |
+|---|---|---|
+| 🐧 | `cd ~/eece5550_ws/src/EECE5550` | Go to the team repo (code, setup, shared project log) |
+| 🐧 | `cd ~/eece5550_ws` | Go to the ROS workspace root (where you run `colcon build`) |
+| 🪟 | `cd C:\Users\<you>\EECE5550` | Go to the repo, if you keep it in a local Windows folder (`Code/setup/README.md` step 2) |
+| 🪟 | `code C:\Users\<you>\EECE5550` | Open that Windows folder in VS Code |
+| 🪟 | Explorer / VS Code: `\\wsl.localhost\Ubuntu-22.04\home\<linux-user>\eece5550_ws\src\EECE5550` | The repo seen from Windows, if it lives inside Ubuntu |
+| 🐧 | `explorer.exe .` | Open the current Ubuntu folder in Windows Explorer |
+| 🐧 | `code .` | Open the current folder in VS Code (WSL mode; VS Code's WSL extension sets itself up the first time) |
+| 🐧 | `wslpath 'C:\Users\<you>\Downloads'` | Windows path → Ubuntu path (`/mnt/c/Users/<you>/Downloads`) |
+| 🐧 | `wslpath -w ~` | Ubuntu path → Windows path (`\\wsl.localhost\Ubuntu-22.04\home\<linux-user>`) |
+| 🪟 | Explorer address bar: `\\wsl$\Ubuntu-22.04\home\<linux-user>` | Browse your Ubuntu files from Windows |
+
+## 3. Environment setup and checks 🐧
+
+The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src/EECE5550/Code/setup`; see `Code/setup/README.md`).
+
+| Command | What it does |
+|---|---|
+| `bash setup_ros2_humble_wsl.sh` | Full install (asks for your sudo password once) |
+| `bash setup_ros2_humble_wsl.sh --check` | Verify everything is installed (every line should say `ok`) |
+| `bash setup_ros2_humble_wsl.sh --manifest` | Write your versions to `~/eece5550_env_<linux-user>.txt` to compare with the team |
+| `bash smoke_test.sh` | End-to-end test: Gazebo → sensors → slam_toolbox → RViz2. Must end in `PASSED` |
+| `source ~/.bashrc` | Reload environment in the current terminal (new terminals do it automatically) |
+| `printenv \| grep -E 'ROS_DISTRO\|TURTLEBOT3'` | Should show `ROS_DISTRO=humble`, `TURTLEBOT3_MODEL=waffle` |
+| `glxinfo -B \| grep renderer` | Which GPU is rendering (`llvmpipe` = CPU, slow) |
+| `free -h` · `nproc` · `df -h ~` | RAM, CPU cores, disk space available to WSL |
+| `sed -i 's/\r$//' <script>.sh` | Fix `$'\r': command not found` (Windows line endings) |
+
+## 4. Simulation — Gazebo Fortress + our Waffle 🐧
+
+| Command | What it does |
+|---|---|
+| `ros2 launch tb3_slam_sim sim.launch.py` | Gazebo window + our Waffle in `test_room` + ROS bridge + RViz2 |
+| `ros2 launch tb3_slam_sim sim.launch.py gui:=false rviz:=false` | Same, headless (no windows) — for recordings |
+| `ros2 launch tb3_slam_sim sim.launch.py world:=<name>` | Another world from `Code/tb3_slam_sim/worlds/<name>.sdf` |
+| `ros2 run turtlebot3_teleop teleop_keyboard` | Drive with the keyboard: `w`/`x` speed up/down, `a`/`d` turn, `s` or space = stop |
+| `ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"` | Stop the robot |
+| `ign topic -l` | List Gazebo-side topics (before the bridge) |
+| `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
+| `pkill -f "ign gazebo"` | Kill a stuck or leftover Gazebo |
+
+## 5. SLAM 🐧
+
+| Command | What it does |
+|---|---|
+| `ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true` | Lidar SLAM (Configs A, B, D). `use_sim_time:=true` is required with Gazebo or bag replay |
+| `ros2 run nav2_map_server map_saver_cli -f ~/maps/my_map` | Save the current `/map` as `my_map.pgm` + `my_map.yaml` (`mkdir -p ~/maps` first) |
+| *(planned)* `ros2 launch rtabmap_launch rtabmap.launch.py ...` | Visual SLAM (Configs C, E) — the RGB-D camera topics now exist; launch settings still to do |
+
+## 6. RViz2 🐧
+
+| Command | What it does |
+|---|---|
+| `rviz2` | Open RViz2. Set **Fixed Frame** = `map`, then **Add → By topic**: `/map`, `/scan`; **Add → By display type**: `TF`, `RobotModel` |
+| `rviz2 -d <file>.rviz` | Open a saved layout (save with *File → Save Config As*) |
+
+## 7. Inspecting what ROS is doing 🐧
+
+| Command | What it does |
+|---|---|
+| `ros2 topic list` | All active topics (`-t` also shows message types) |
+| `ros2 topic hz /scan` | Publish rate of a topic (Ctrl+C to stop) |
+| `ros2 topic echo /odom --once` | Print one message |
+| `ros2 topic echo /map --once --no-arr` | Print one message without huge arrays (map data, images) |
+| `ros2 topic info /scan -v` | Who publishes/subscribes, and their QoS |
+| `ros2 node list` | Running nodes |
+| `ros2 run tf2_ros tf2_echo map base_footprint` | Live transform between two frames |
+| `ros2 run tf2_tools view_frames` | Writes a PDF of the whole TF tree to the current folder |
+| `rqt_graph` | Diagram of nodes and topics |
+| `ros2 daemon stop; ros2 daemon start` | Fix a stale/incomplete `ros2 topic list` |
+
+## 8. Rosbags — recording and replaying runs 🐧
+
+Keep bags in `~/bags` (Linux side), **not** on OneDrive — they get large.
+
+| Command | What it does |
+|---|---|
+| `mkdir -p ~/bags && cd ~/bags` | Bag folder |
+| `ros2 bag record -s mcap -o run01 /scan /imu /odom /joint_states /ground_truth /camera/image_raw /camera/camera_info /camera/depth/image_raw /camera/depth/camera_info /tf_static /robot_description /clock /cmd_vel` | Record the official topic set as MCAP. **Ctrl+C to stop** |
+| `ros2 bag record -s mcap -a -o run01` | Record **all** topics (big — avoid with the camera on) |
+| `ros2 bag info run01` | Duration, message counts, topics |
+| `ros2 bag play run01 --clock` | Replay and publish `/clock`, so nodes with `use_sim_time:=true` follow bag time. Don't run Gazebo at the same time |
+| `ros2 bag play run01 -r 2.0` | Replay at 2× speed (`-l` = loop) |
+
+## 9. Building our code 🐧
+
+| Command | What it does |
+|---|---|
+| `cd ~/eece5550_ws && colcon build --symlink-install` | Build all packages in `src/` |
+| `colcon build --symlink-install --packages-select <pkg>` | Build one package |
+| `source install/setup.bash` | Use the new build in this terminal (new terminals do it automatically) |
+| `rosdep install --from-paths src --ignore-src -y` | Install system dependencies of packages in `src/` |
+| `cd src && ros2 pkg create --build-type ament_python <pkg>` | New Python ROS package |
+| `rm -rf build install log` | Clean build (run in `~/eece5550_ws`) |
+
+## 10. Evaluation — evo (ATE / RPE) 🐧
+
+evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is always **reference (ground truth) first, then estimate**.
+*(`/ground_truth` is published by the simulation; evo commands were tested on a bag with that topic.)*
+
+| Command | What it does |
+|---|---|
+| `evo_traj bag2 run01 /odom /ground_truth --plot` | Plot trajectories from a bag (window opens via WSLg) |
+| `evo_ape bag2 run01 /ground_truth /odom -va --plot` | **ATE**: `-a` aligns trajectories, `-v` prints stats (rmse, mean, max...) |
+| `evo_rpe bag2 run01 /ground_truth /odom -va --delta 1 --delta_unit m` | **RPE** (drift) per 1 m travelled |
+| `... --save_results results/run01_ape.zip --save_plot results/run01_ape.pdf` | Add to `evo_ape`/`evo_rpe` to keep the numbers and the figure |
+| `evo_res results/*_ape.zip -p --use_filenames` | Compare many runs (table + plots). `--use_filenames` is needed because every run's estimate is named `/odom` |
+| `~/.venvs/slam-eval/bin/python analyze.py` | Run our own analysis scripts with the venv's Python (numpy, pandas, scipy, evo) |
+
+## 11. Git — team repo 🐧
+
+Repo: https://github.com/mic0430/EECE5550_Proj (private — ask mic0430 for access) · working copy: `~/eece5550_ws/src/EECE5550`
+
+| Command | What it does |
+|---|---|
+| `git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550` | First time: get the repo into your workspace |
+| `git pull` | **Start of every session:** get teammates' changes |
+| `git status` | What changed / what's staged |
+| `git add <file>` · `git add -A` | Stage changes |
+| `git commit -m "short message"` | Save a snapshot locally |
+| `git push` | **End of session:** upload your commits |
+| `git log --oneline -10` | Last 10 commits |
+| `git diff` | Unstaged changes, line by line |
+
+Never commit rosbags, `build/`, `install/` or `log/` — the repo's `.gitignore` blocks them.
+
+## 12. Quick fixes
+
+| Where | Command | When |
+|---|---|---|
+| 🐧 | `pkill -f "ign gazebo"` | Gazebo won't start / old robot still there |
+| 🐧 | `ros2 launch tb3_slam_sim sim.launch.py cpu_render:=true` | Lidar shows only tiny ranges (it's the default — make sure nobody set it to `false`) |
+| 🐧 | `export LIBGL_ALWAYS_SOFTWARE=1` | Gazebo/RViz2 window is black → CPU rendering **for this terminal only** |
+| 🐧 | `rosdep update` | rosdep complains its cache is stale |
+| 🐧 | `sudo apt update && sudo apt upgrade` | Get the latest ROS package fixes (then re-run `--manifest` and tell the team) |
+| 🪟 | `wsl --shutdown` | Anything weird with WSL itself — full restart (note: this clears `/tmp`) |
+
