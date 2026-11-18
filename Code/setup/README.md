@@ -71,12 +71,37 @@ machine anyway, and all experiments run on those bags (see the repo README).
 > Not yet tested on a real Mac. The first Mac teammate to try it: report anything odd so it can be
 > shared with the team.
 
-## 2. Get the repo and run the setup script (inside Ubuntu)
+## 2. Log in to GitHub, get the repo, run the setup script (inside Ubuntu)
+
+The repo is **private**. First accept the collaborator invitation from mic0430 (GitHub email, or
+https://github.com/notifications). Then set up a GitHub login **inside Ubuntu**, once — GitHub does not
+accept your account password from the command line:
+
+```bash
+sudo apt update && sudo apt install -y git            # fresh Ubuntu may not have git yet
+git config --global user.name "<github-username>"
+git config --global user.email "<your-github-noreply-email>"   # GitHub → Settings → Emails shows it
+```
+
+Then the line for your computer:
+
+- **Windows (WSL2):** install **Git for Windows** (https://git-scm.com/download/win) if you don't have it, then
+  reuse its GitHub login:
+  ```bash
+  git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"
+  ```
+  The first `git clone` opens a browser window to sign in to GitHub; after that it's remembered.
+- **Mac VM:** make a token — GitHub → Settings → Developer settings → Personal access tokens →
+  **Tokens (classic)** → Generate new token, tick **repo**, copy it (tip: do this in the VM's own browser so
+  you can paste it there). Then:
+  ```bash
+  git config --global credential.helper store   # remembers it (saved in ~/.git-credentials)
+  ```
+  The first `git clone` asks for a username (your GitHub username) and a password: **paste the token**.
 
 Clone the team repo straight into the ROS workspace, then run the installer from it:
 
 ```bash
-sudo apt update && sudo apt install -y git            # fresh Ubuntu may not have git yet
 mkdir -p ~/eece5550_ws/src
 git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550
 cd ~/eece5550_ws/src/EECE5550/Code/setup
@@ -94,15 +119,8 @@ mkdir -p ~/eece5550_ws/src && ln -s /mnt/c/Users/<you>/EECE5550 ~/eece5550_ws/sr
 cd ~/eece5550_ws/src/EECE5550 && git config core.filemode false
 ```
 
-**To push changes** you need to be a repo collaborator and logged in to GitHub:
-
-- **Windows folder:** push with Git for Windows (it remembers your GitHub login).
-- **Inside Ubuntu (WSL):** reuse the GitHub login from Git for Windows:
-  `git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"`
-- **Mac VM:** create a GitHub *personal access token* (GitHub → Settings → Developer settings) and use it as
-  the password when `git push` asks, or set up an SSH key.
-- Set your name once: `git config --global user.name "<github-username>"` and
-  `git config --global user.email "<your-github-noreply-email>"` (GitHub → Settings → Emails shows it).
+**Pushing** uses the same login (your first push is your manifest, step 3). If you work from the Windows
+folder in a Windows terminal instead, Git for Windows uses its own GitHub login.
 
 What the script does:
 

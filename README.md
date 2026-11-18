@@ -14,6 +14,15 @@ How we build it (architecture, same workspace on every machine, pipeline, stages
 
 You need **Ubuntu 22.04**: WSL2 on Windows, or a VM on a Mac (see [`Code/setup/README.md`](Code/setup/README.md) steps 1 / 1b).
 
+The repo is **private**: accept mic0430's collaborator invitation, then give Ubuntu a GitHub login **before
+cloning** (details: [`Code/setup/README.md`](Code/setup/README.md) step 2):
+
+- **Windows (WSL2)**, with Git for Windows installed — the first clone opens a browser sign-in:
+  `git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"`
+- **Mac VM** — make a GitHub token (Settings → Developer settings → Personal access tokens → Tokens (classic),
+  tick **repo**); when the clone asks for a password, paste the token:
+  `git config --global credential.helper store`
+
 ```bash
 sudo apt update && sudo apt install -y git
 mkdir -p ~/eece5550_ws/src

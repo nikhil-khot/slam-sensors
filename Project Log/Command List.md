@@ -152,6 +152,8 @@ task → push it → open a pull request on GitHub → one teammate reviews → 
 
 | Command | What it does |
 |---|---|
+| `git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"` | **Windows/WSL2, once, before cloning:** Ubuntu uses Git for Windows' GitHub login (private repo) |
+| `git config --global credential.helper store` | **Mac VM, once, before cloning:** remember a GitHub token (classic, **repo** scope) pasted as the password *(not tested on a Mac yet)* |
 | `git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550` | First time: get the repo into your workspace |
 | `git checkout main && git pull` | **Before starting a task:** get the latest `main` |
 | `git checkout -b feat/<task>` | New branch for the task, e.g. `feat/ekf`, `feat/noise`, `setup/<your-name>` |
