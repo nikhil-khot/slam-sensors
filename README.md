@@ -12,6 +12,8 @@ How we build it (architecture, same workspace on every machine, pipeline, stages
 
 ## Quick start
 
+**New teammate? Follow [`SETUP.md`](SETUP.md)** — the same steps, one page, in order. The short version:
+
 You need **Ubuntu 22.04**: WSL2 on Windows, or a VM on a Mac (see [`Code/setup/README.md`](Code/setup/README.md) steps 1 / 1b).
 
 The repo is **private**: accept mic0430's collaborator invitation, then give Ubuntu a GitHub login **before

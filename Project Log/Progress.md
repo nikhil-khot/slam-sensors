@@ -72,7 +72,7 @@ Only after Stage 4.
 |---|---|---|
 | Fix proposal draft inconsistencies | ⬜ | (1) Fig. 1 config letters/SLAM assignment don't match Table I. Fig. 1: B = Fused, C = Lidar only, D = Vision only, E = Full fusion; slam_toolbox A/B/C/E, RTAB-Map D. Table I: B = Lidar, C = Vision, D = Lidar+IMU, E = Vision+IMU, F = Full; RTAB-Map C/E. (2) Fig. 1 caption says six configs A–F, figure shows five. (3) Abstract leads with camera fusion (Config F = Level 3 extra credit). (4) Level 1 reviews ultrasonic, which only appears in Level 3. |
 | Team git repo | ✅ | https://github.com/mic0430/EECE5550_Proj (private) — clone into `~/eece5550_ws/src/EECE5550` |
-| Short setup guide for teammates (on the repo) | ⬜ | Small, clean step list: WSL2 / Mac ARM64 VM → clone → setup script → `--check` → manifest → smoke test |
+| Short setup guide for teammates (on the repo) | ✅ | [`SETUP.md`](../SETUP.md): Ubuntu 22.04 (WSL2 / Mac ARM64 VM) → GitHub login → clone + install → `--check` + smoke test → manifest on a `setup/<name>` branch + pull request → try the simulation |
 | Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags") |
 
 ---
@@ -110,5 +110,6 @@ Only after Stage 4.
 - Added the Implementation Proposal (`Project Log/Implementation Proposal.pdf`); Progress now follows its stages, with owners.
 - Team workflow is now branch per task + pull request + review (README *Team workflow*, Command List §11). README gained *Who does what* and everyone's first tasks.
 - Setup guides (README Quick start, `Code/setup/README.md` step 2, Command List §11) now set up the GitHub login **before** cloning, since the repo is private: Windows/WSL2 reuses Git for Windows' login (tested), Mac VM uses a GitHub token.
+- Added [`SETUP.md`](../SETUP.md): one-page setup for teammates, ending with their first branch (manifest + pull request).
 - Started the worlds (1.1): one layout script (`Code/tb3_slam_sim/tools/lab_layout.py`) describes the 10 × 8 m lab — walls, furniture as solid blocks (lidar is 0.13 m high), posters 0.1–0.9 m high (camera is 0.10 m high), 22.4 m counter-clockwise route (~3 min) with ≥ 0.49 m clearance — and draws a floor plan for review. Later it also writes `lab_static.sdf` / `lab_dynamic.sdf` and the ground-truth map. On branch `feat/worlds`, not merged yet.
 - **Next:** teammates set up their machines (0.2) and write their sensor notes (0.3); Michael reviews the floor plan, then the 3D worlds (1.1) and the route follower (1.2).

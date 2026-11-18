@@ -18,6 +18,7 @@
 ```
 EECE5550/
 ├── README.md                          Project overview, quick start, and the two-official-rosbags plan (why record once)
+├── SETUP.md                           One-page setup for new teammates: Ubuntu -> GitHub login -> clone + install -> check -> manifest
 ├── .gitignore                         Keeps colcon build/ install/ log/ and rosbags (*.mcap, *.db3) out of git
 ├── .gitattributes                     Unix line endings for every file, even when edited/committed from Windows
 ├── Code/                              ALL project code
