@@ -37,6 +37,8 @@ Everything here was tested on the reference laptop on 2026-11-11 unless marked *
 | 🐧 | `cd ~/eece5550_ws` | Go to the ROS workspace root (where you run `colcon build`) |
 | 🪟 | `cd C:\Users\<you>\EECE5550` | Go to the repo, if you keep it in a local Windows folder (`Code/setup/README.md` step 2) |
 | 🪟 | `code C:\Users\<you>\EECE5550` | Open that Windows folder in VS Code |
+| 🐧 | `ls -l ~/eece5550_ws/src/` | Where the workspace link points (`EECE5550 -> /mnt/c/Users/<you>/EECE5550`), if you keep the repo in a Windows folder |
+| 🐧 | `ln -sfn /mnt/c/Users/<you>/EECE5550 ~/eece5550_ws/src/EECE5550` | Re-point the link after moving the Windows folder (e.g. out of OneDrive), then `cd ~/eece5550_ws && colcon build --symlink-install` |
 | 🪟 | Explorer / VS Code: `\\wsl.localhost\Ubuntu-22.04\home\<linux-user>\eece5550_ws\src\EECE5550` | The repo seen from Windows, if it lives inside Ubuntu |
 | 🐧 | `explorer.exe .` | Open the current Ubuntu folder in Windows Explorer |
 | 🐧 | `code .` | Open the current folder in VS Code (WSL mode; VS Code's WSL extension sets itself up the first time) |
