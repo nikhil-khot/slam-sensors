@@ -63,7 +63,11 @@ Visualization Manager:
     - Class: rviz_default_plugins/Image
       Name: Depth camera
       Enabled: true
-      Normalize Range: true
+      # Fixed 0-5 m scale (black = near, white = far). Auto-normalize turns the whole image black,
+      # because pixels that see past the walls have infinite depth.
+      Normalize Range: false
+      Min Value: 0
+      Max Value: 5
       Topic:
         Value: /camera/depth/image_raw
         Depth: 5
