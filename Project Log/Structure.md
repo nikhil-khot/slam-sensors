@@ -32,6 +32,7 @@ EECE5550/
 │   │   │                                --check   verifies everything is installed (incl. our packages)
 │   │   │                                --manifest [FILE]  writes installed versions to a file
 │   │   ├── smoke_test.sh              End-to-end PASS/FAIL test: Gazebo -> sensors -> lidar sanity -> drive -> slam_toolbox map -> RViz2
+│   │   ├── clone_test.sh              Before merging: fresh clone of a branch inside Ubuntu -> scripts executable -> build -> smoke test
 │   │   └── manifests/
 │   │       └── reference_env.txt      Versions on the reference machine; add yours and diff
 │   ├── tb3_slam_description/          ROS package: our TurtleBot3 Waffle (no Gazebo build dependencies)
@@ -80,6 +81,7 @@ ROS packages go under `Code/`. Because the repo sits at `~/eece5550_ws/src/EECE5
 /opt/ros/humble/share/turtlebot3_description/meshes/   TurtleBot3 3D meshes our Waffle reuses
 /usr/lib/x86_64-linux-gnu/ign-gazebo-6/plugins/        Gazebo Fortress system plugins (diff drive, sensors, ...)
 /tmp/eece5550_smoke/                   Logs from the last smoke_test.sh run — /tmp is wiped when WSL restarts
+/tmp/eece5550_clone_test/              Workspace + build log from the last clone_test.sh run
 ```
 
 ## 3. How the pieces fit

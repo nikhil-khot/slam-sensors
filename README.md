@@ -154,7 +154,10 @@ git push -u origin feat/<task>         # then on GitHub: "Compare & pull request
 ```
 
 **mic0430 reviews and merges every pull request** into `main` — GitHub requests the review automatically
-(`.github/CODEOWNERS`). Don't merge your own pull request.
+(`.github/CODEOWNERS`). Don't merge your own pull request. Before merging, the branch goes through
+`Code/setup/clone_test.sh`: a fresh clone inside Ubuntu (exactly what a teammate gets), checked, built and
+smoke-tested — so `main` works on every machine, not just the one it was written on. Scripts must be executable
+in git (`chmod +x <file>`; see [`Code/README.md`](Code/README.md)).
 
 **`Project Log/` is maintained by mic0430 only.** Read it any time, but don't edit it in your branches — tell
 mic0430 what to log (task status, new commands, new files) and it gets updated.

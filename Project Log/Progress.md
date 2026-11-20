@@ -90,6 +90,7 @@ Only after Stage 4.
 | 2026-11-11 | Repo layout: all code under `Code/` (setup kit in `Code/setup/`), repo cloned into `~/eece5550_ws/src/` | `colcon build` in `~/eece5550_ws` finds every ROS package automatically |
 | 2026-11-18 | **Team git workflow:** one branch per task → pull request → review → merge; nobody commits to `main` directly | `main` always builds and passes the smoke test, so three people can work in parallel without breaking each other (Implementation Proposal Sec. 2.1) |
 | 2026-11-20 | **mic0430 reviews and merges every pull request** (`.github/CODEOWNERS` = mic0430 for the whole repo) and is the only one who edits `Project Log/`; teammates read it and report what to log | One person checks everything that reaches `main` and keeps progress, commands and structure consistent; no merge conflicts in the logs from parallel branches |
+| 2026-11-20 | **Every branch passes `Code/setup/clone_test.sh` before it's merged:** fresh clone inside Ubuntu → every `#!` script executable in git → build → smoke test. Scripts are marked executable in git (`chmod +x`, or `git update-index --chmod=+x` from Windows) | `odom_to_tf.py` was stored without the executable flag: it worked on the reference laptop (repo on the Windows drive, where every file looks executable) but stopped the whole simulation launch on a teammate's fresh clone. Testing a fresh clone checks what teammates actually get |
 
 ---
 
