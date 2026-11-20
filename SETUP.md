@@ -74,10 +74,11 @@ Then on GitHub click **Compare & pull request**. That's Stage 0.2 done.
 
 ```bash
 ros2 launch tb3_slam_sim sim.launch.py          # Gazebo + robot + RViz2 (~30-60 s to open)
-ros2 run turtlebot3_teleop teleop_keyboard      # second terminal: drive with w/x/a/d, stop with s
+ros2 run teleop_twist_keyboard teleop_twist_keyboard   # second terminal, click into it to drive
 ```
 
-Close with Ctrl+C. If Gazebo asks to save, choose **Discard**.
+Keys: `i` forward, `,` back, `j`/`l` turn, `u`/`o` forward + turn, **`k` stop** — the robot keeps going until
+you press `k`. `z` slows it down (it starts fast). Close everything with Ctrl+C. If Gazebo asks to save, choose **Discard**.
 
 **From now on:** one branch per task and a pull request — mic0430 reviews and merges it. Never commit to `main`
 directly. Don't edit `Project Log/` (mic0430 keeps it up to date — just say what to log). Your tasks:

@@ -43,7 +43,7 @@ Run the simulation (Gazebo window + custom Waffle + RViz2), then drive with the 
 
 ```bash
 ros2 launch tb3_slam_sim sim.launch.py
-ros2 run turtlebot3_teleop teleop_keyboard
+ros2 run teleop_twist_keyboard teleop_twist_keyboard   # i forward, , back, j/l turn, k STOP (it keeps going until k)
 ```
 
 ## Who does what

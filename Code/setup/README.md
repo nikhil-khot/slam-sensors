@@ -176,7 +176,7 @@ Each command goes in its own terminal:
 ```bash
 ros2 launch tb3_slam_sim sim.launch.py                               # Gazebo window + robot + RViz2
 ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true  # lidar SLAM
-ros2 run turtlebot3_teleop teleop_keyboard                           # drive it around
+ros2 run teleop_twist_keyboard teleop_twist_keyboard                 # drive: i/,/j/l, k = stop
 ```
 
 Headless (no windows), e.g. for recordings: `ros2 launch tb3_slam_sim sim.launch.py gui:=false rviz:=false`.

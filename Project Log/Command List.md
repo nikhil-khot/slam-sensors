@@ -69,7 +69,8 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `ros2 launch tb3_slam_sim sim.launch.py` | Gazebo window + our Waffle in `test_room` + ROS bridge + RViz2 |
 | `ros2 launch tb3_slam_sim sim.launch.py gui:=false rviz:=false` | Same, headless (no windows) — for recordings |
 | `ros2 launch tb3_slam_sim sim.launch.py world:=<name>` | Another world from `Code/tb3_slam_sim/worlds/<name>.sdf` |
-| `ros2 run turtlebot3_teleop teleop_keyboard` | Drive with the keyboard: `w`/`x` speed up/down, `a`/`d` turn, `s` or space = stop |
+| `ros2 run teleop_twist_keyboard teleop_twist_keyboard` | **Easiest way to drive** (second terminal; click its window first). `i` forward · `,` back · `j`/`l` turn left/right on the spot · `u`/`o` forward + turn left/right · `m`/`.` back + turn · **`k` stop**. A key jumps straight to the set speed and the robot **keeps doing it until you press `k`** (or another key) — it is not one step per press. Starts at 0.5 m/s: `z` = slower (−10 % per press), `q` = faster |
+| `ros2 run turtlebot3_teleop teleop_keyboard` | TurtleBot3's own keyboard tool: `w`/`x` speed up/down, `a`/`d` turn, `s` or space = stop. Each press only adds 0.01 m/s or 0.1 rad/s, and the last speed keeps being sent until you press `s` |
 | `ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"` | Stop the robot |
 | `ign topic -l` | List Gazebo-side topics (before the bridge) |
 | `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
