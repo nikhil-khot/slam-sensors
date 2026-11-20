@@ -21,6 +21,7 @@ EECE5550/
 ├── SETUP.md                           One-page setup for new teammates: Ubuntu -> GitHub login -> clone + install -> check -> manifest
 ├── .gitignore                         Keeps colcon build/ install/ log/ and rosbags (*.mcap, *.db3) out of git
 ├── .gitattributes                     Unix line endings for every file, even when edited/committed from Windows
+├── .github/CODEOWNERS                 mic0430 owns the whole repo: every pull request requests mic0430's review
 ├── Code/                              ALL project code
 │   ├── README.md                      What goes in Code/ and how to add a ROS package
 │   ├── setup/                         Team environment setup kit (everyone uses the same one)

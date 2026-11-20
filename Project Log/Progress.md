@@ -73,7 +73,7 @@ Only after Stage 4.
 | Fix proposal draft inconsistencies | ⬜ | (1) Fig. 1 config letters/SLAM assignment don't match Table I. Fig. 1: B = Fused, C = Lidar only, D = Vision only, E = Full fusion; slam_toolbox A/B/C/E, RTAB-Map D. Table I: B = Lidar, C = Vision, D = Lidar+IMU, E = Vision+IMU, F = Full; RTAB-Map C/E. (2) Fig. 1 caption says six configs A–F, figure shows five. (3) Abstract leads with camera fusion (Config F = Level 3 extra credit). (4) Level 1 reviews ultrasonic, which only appears in Level 3. |
 | Team git repo | ✅ | https://github.com/mic0430/EECE5550_Proj (private) — clone into `~/eece5550_ws/src/EECE5550` |
 | Short setup guide for teammates (on the repo) | ✅ | [`SETUP.md`](../SETUP.md): Ubuntu 22.04 (WSL2 / Mac ARM64 VM) → GitHub login → clone + install → `--check` + smoke test → manifest on a `setup/<name>` branch + pull request → try the simulation |
-| Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags") |
+| Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags"); Sec. 2.1 says "one teammate reviews" → now mic0430 reviews and merges |
 
 ---
 
@@ -88,7 +88,8 @@ Only after Stage 4.
 | 2026-11-11 | Custom Waffle: 640×480 RGB-D camera + ground truth, built-in noise off | Stock camera is RGB-only 1080p (RTAB-Map can't run, huge bags); no ground truth by default |
 | 2026-11-11 | **Record once, process deterministically:** two official bags (static + dynamic, all sensors, built-in noise off) recorded on one machine (the reference laptop); noise injection + EKF run offline on the bag (seeded, timestamp order); slam_toolbox sync mode + slower playback; environment frozen during data collection; cross-machine check before splitting the 100 runs | Removes machine-to-machine simulation differences; every config is compared on identical data (see README) |
 | 2026-11-11 | Repo layout: all code under `Code/` (setup kit in `Code/setup/`), repo cloned into `~/eece5550_ws/src/` | `colcon build` in `~/eece5550_ws` finds every ROS package automatically |
-| 2026-11-18 | **Team git workflow:** one branch per task → pull request → one teammate reviews → merge; nobody commits to `main` directly | `main` always builds and passes the smoke test, so three people can work in parallel without breaking each other (Implementation Proposal Sec. 2.1) |
+| 2026-11-18 | **Team git workflow:** one branch per task → pull request → review → merge; nobody commits to `main` directly | `main` always builds and passes the smoke test, so three people can work in parallel without breaking each other (Implementation Proposal Sec. 2.1) |
+| 2026-11-20 | **mic0430 reviews and merges every pull request** (`.github/CODEOWNERS` = mic0430 for the whole repo) and is the only one who edits `Project Log/`; teammates read it and report what to log | One person checks everything that reaches `main` and keeps progress, commands and structure consistent; no merge conflicts in the logs from parallel branches |
 
 ---
 

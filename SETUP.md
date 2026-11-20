@@ -79,5 +79,6 @@ ros2 run turtlebot3_teleop teleop_keyboard      # second terminal: drive with w/
 
 Close with Ctrl+C. If Gazebo asks to save, choose **Discard**.
 
-**From now on:** one branch per task, pull request, one teammate reviews, merge — never commit to `main`
-directly. Your tasks: [`README.md`](README.md) → *Who does what*. Something failed? Tell mic0430 what and where.
+**From now on:** one branch per task and a pull request — mic0430 reviews and merges it. Never commit to `main`
+directly. Don't edit `Project Log/` (mic0430 keeps it up to date — just say what to log). Your tasks:
+[`README.md`](README.md) → *Who does what*. Something failed? Tell mic0430 what and where.

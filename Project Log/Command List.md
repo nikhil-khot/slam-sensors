@@ -148,7 +148,7 @@ evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is alway
 Repo: https://github.com/mic0430/EECE5550_Proj (private — ask mic0430 for access) · working copy: `~/eece5550_ws/src/EECE5550`
 
 **Workflow:** `main` always builds and passes the smoke test, so nobody commits to `main` directly. One branch per
-task → push it → open a pull request on GitHub → one teammate reviews → merge.
+task → push it → open a pull request on GitHub → mic0430 reviews and merges. Don't edit `Project Log/`.
 
 | Command | What it does |
 |---|---|

@@ -149,7 +149,13 @@ git checkout -b feat/<task>            # one branch per task, e.g. feat/ekf, fea
 git push -u origin feat/<task>         # then on GitHub: "Compare & pull request"
 ```
 
-One teammate reviews the pull request, then it's merged into `main`. Before the 100 runs we tag the frozen
+**mic0430 reviews and merges every pull request** into `main` — GitHub requests the review automatically
+(`.github/CODEOWNERS`). Don't merge your own pull request.
+
+**`Project Log/` is maintained by mic0430 only.** Read it any time, but don't edit it in your branches — tell
+mic0430 what to log (task status, new commands, new files) and it gets updated.
+
+Before the 100 runs we tag the frozen
 pipeline `v1.0-runs`; every official result must come from that tag. Never commit rosbags or `build/ install/ log/`
 (the `.gitignore` blocks them). Build with `cd ~/eece5550_ws && colcon build --symlink-install`.
 More git commands: [`Command List.md`](Project%20Log/Command%20List.md) §11.
