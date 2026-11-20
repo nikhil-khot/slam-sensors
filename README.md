@@ -39,12 +39,16 @@ bash smoke_test.sh                       # Gazebo -> sensors -> slam_toolbox -> 
 Every machine gets the same full setup, Apple Silicon Macs included (Gazebo Fortress has ARM builds; inside a
 Mac VM the simulation runs slower).
 
-Run the simulation (Gazebo window + custom Waffle + RViz2), then drive with the keyboard in a second terminal:
+Run the simulation (Gazebo window + custom Waffle + RViz2), then drive with the keyboard in a second terminal
+— either tool works; **`teleop_twist_keyboard` is more responsive**:
 
 ```bash
 ros2 launch tb3_slam_sim sim.launch.py
-ros2 run teleop_twist_keyboard teleop_twist_keyboard   # i forward, , back, j/l turn, k STOP (it keeps going until k)
+ros2 run teleop_twist_keyboard teleop_twist_keyboard   # more responsive: i forward, , back, j/l turn, k STOP
+ros2 run turtlebot3_teleop teleop_keyboard             # TurtleBot3's own: w/x speed up/down (small steps), a/d turn, s STOP
 ```
+
+Both keep the robot moving until you press their stop key.
 
 ## Who does what
 
