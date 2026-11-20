@@ -1,7 +1,7 @@
 # Progress — EECE 5550 "Sensors in SLAM"
 
 Tasks, stage numbers and owners follow the
-[Implementation Proposal](Implementation%20Proposal.pdf) (Section 5).
+[Implementation Proposal](Implementation%20Proposal.pdf) (Section 5). What each stage involves: [`Stages.md`](Stages.md).
 
 ## Overall status
 
