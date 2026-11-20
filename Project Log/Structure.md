@@ -47,6 +47,7 @@ EECE5550/
 │       └── scripts/odom_to_tf.py      Publishes odom -> base_footprint TF from /odom (live viewing; replay configs)
 ├── Project Log/
 │   ├── Progress.md                    Overall %, Level 1/2/3 task lists, key decisions, session log
+│   ├── Stages.md                      Fixed reference: every stage (0-6), its tasks, owners, what they involve, done-when, timeline
 │   ├── Command List.md                Tested terminal commands (PowerShell + Ubuntu) grouped by task
 │   ├── Structure.md                   This file — what each folder and file is for
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners

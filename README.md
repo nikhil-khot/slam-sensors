@@ -52,8 +52,8 @@ Both keep the robot moving until you press their stop key.
 
 ## Who does what
 
-One sensor per member (proposal Sec. V). Stage numbers are from the Implementation Proposal; status is in
-[`Progress.md`](Project%20Log/Progress.md).
+One sensor per member (proposal Sec. V). Stage numbers are from the Implementation Proposal — every stage and
+task is listed in [`Stages.md`](Project%20Log/Stages.md); status is in [`Progress.md`](Project%20Log/Progress.md).
 
 | Member | Sensor | Configs | Main tasks |
 |---|---|---|---|
