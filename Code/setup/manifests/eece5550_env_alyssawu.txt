@@ -1,4 +1,4 @@
-# EECE 5550 environment manifest -- 2026-11-20T14:04:02-05:00 -- alyssawu
+# EECE 5550 environment manifest -- 2026-11-20T14:15:50-05:00 -- alyssawu
 os        Ubuntu 22.04.5 LTS
 kernel    6.18.58.1-microsoft-standard-WSL2
 renderer  llvmpipe (LLVM 15.0.7, 256 bits)
