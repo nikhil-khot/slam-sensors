@@ -72,13 +72,16 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `ros2 launch tb3_slam_sim sim.launch.py gui:=false rviz:=false` | Same, headless (no windows) — for recordings |
 | `ros2 launch tb3_slam_sim sim.launch.py world:=<name>` | Another world from `Code/tb3_slam_sim/worlds/<name>.sdf` |
 | `ros2 launch tb3_slam_sim sim.launch.py world:=lab_static x:=1.8 y:=2.0` | The 10 × 8 m lab (Stage 1.1: walls, furniture, 17 textured posters), robot at the route start. Build once after the world file is added: `cd ~/eece5550_ws && colcon build --symlink-install` |
+| `ros2 launch tb3_slam_sim sim.launch.py world:=lab_dynamic x:=1.8 y:=2.0` | Same lab + 3 moving obstacles circling near the route at 0.25 m/s (positions are a fixed function of sim time — same in every run) |
+| `ros2 run tb3_slam_sim route_follower.py --ros-args -p use_sim_time:=true` | **Drive the scripted route** (Stage 1.2; second terminal, lab world running): waits 3 s, follows the waypoints in `config/lab_route.yaml` on the **ground-truth** pose (~3.2 min sim time), stops back at the start and exits. Add `-p path_log:=<file>.csv` to save the path |
+| `python3 Code/tb3_slam_sim/tools/route_repeatability.py run1.csv run2.csv run3.csv` | (from the repo folder) Compare saved paths: largest difference from run 1, must be < 2 cm |
 | `ros2 run teleop_twist_keyboard teleop_twist_keyboard` | **Easiest way to drive** (second terminal; click its window first). `i` forward · `,` back · `j`/`l` turn left/right on the spot · `u`/`o` forward + turn left/right · `m`/`.` back + turn · **`k` stop**. A key jumps straight to the set speed and the robot **keeps doing it until you press `k`** (or another key) — it is not one step per press. Starts at 0.5 m/s: `z` = slower (−10 % per press), `q` = faster |
 | `ros2 run turtlebot3_teleop teleop_keyboard` | TurtleBot3's own keyboard tool: `w`/`x` speed up/down, `a`/`d` turn, `s` or space = stop. Each press only adds 0.01 m/s or 0.1 rad/s, and the last speed keeps being sent until you press `s` |
 | `ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"` | Stop the robot |
 | `ign topic -l` | List Gazebo-side topics (before the bridge) |
 | `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
 | `pkill -f "ign gazebo"` | Kill a stuck or leftover Gazebo |
-| `~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py` | (from the repo folder) Check the lab layout's route clearances, redraw `Code/tb3_slam_sim/docs/lab_floor_plan.png` and regenerate `Code/tb3_slam_sim/worlds/lab_static.sdf` + its poster images (`worlds/textures/`); then rebuild |
+| `~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py` | (from the repo folder) Check the lab layout's route clearances, redraw `Code/tb3_slam_sim/docs/lab_floor_plan.png` check the moving obstacles' clearances, and regenerate `worlds/lab_static.sdf`, `worlds/lab_dynamic.sdf`, the poster images (`worlds/textures/`) and the route (`config/lab_route.yaml`); then rebuild |
 
 ## 5. SLAM 🐧
 
@@ -117,6 +120,12 @@ Keep bags in `~/bags` (Linux side), **not** on OneDrive — they get large.
 | Command | What it does |
 |---|---|
 | `mkdir -p ~/bags && cd ~/bags` | Bag folder |
+| `ros2 launch tb3_slam_sim record.launch.py world:=lab_static out:=$HOME/bags/dev/dev_lab_static_30s clip:=30` | **Dev clip** (Stage 1.3): headless lab + route follower + recording of every sensor (MCAP, zstd, sim-time stamps); stops by itself after 30 s of driving (~1 min wall, ~85–105 MB). `out` must not exist yet. Same with `world:=lab_dynamic` |
+| `ros2 launch tb3_slam_sim record.launch.py world:=lab_static out:=$HOME/bags/<name>` | Whole route (Stage 1.4 official bags): stops by itself when the robot is back at the start |
+| `bash Code/pipeline/record_official.sh` | **Official bags, once, reference laptop only** (Stage 1.4, ~9 min): records both lab worlds into `~/bags/official/{static,dynamic}`, checks 13 topics, writes checksums to `Code/pipeline/datasets.yaml` + `SHA256SUMS`, packs `.tar` files into `~/bags/official/release/`. Refuses with uncommitted `Code/`, an open simulation or existing bags |
+| `bash Code/pipeline/fetch_bags.sh` | **Get the official bags** (everyone): downloads GitHub release `bags-v1` into `~/bags/official/`, unpacks, verifies SHA-256. Needs `gh` (below) |
+| `sudo apt install gh` · `gh auth login` | Once, in Ubuntu: GitHub's command-line tool, used by `fetch_bags.sh` (GitHub.com → HTTPS → web browser) |
+| `cd ~/bags/official && sha256sum -c SHA256SUMS` | Check the bags are exactly the official ones (every line `OK`) — before any run |
 | `ros2 bag record -s mcap -o run01 /scan /imu /odom /joint_states /ground_truth /camera/image_raw /camera/camera_info /camera/depth/image_raw /camera/depth/camera_info /tf_static /robot_description /clock /cmd_vel` | Record the official topic set as MCAP. **Ctrl+C to stop** |
 | `ros2 bag record -s mcap -a -o run01` | Record **all** topics (big — avoid with the camera on) |
 | `ros2 bag info run01` | Duration, message counts, topics |
@@ -141,6 +150,10 @@ evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is alway
 
 | Command | What it does |
 |---|---|
+| `bash Code/pipeline/run_condition.sh static A 0` | **One run = world × config × seed** (from the repo folder; Stage 2.1 = `static A 0`): checks the bag's SHA-256 → replays it at 0.5× through the config's SLAM (slam_toolbox sync, `Code/pipeline/config/`) → `~/results/static_A_s0/` with `traj_est/gt/odom.tum`, `map.pgm/.yaml`, `run_info.yaml`, **`metrics.json`** (ATE, RPE). ~7 min. Skips runs that already have `metrics.json` (`RERUN=1` to redo). Seed 0 = no added noise (seeds 1–10 need Stage 3.1) |
+| `RVIZ=true bash Code/pipeline/run_condition.sh static A 0` | Same, watching it in RViz2: SLAM map, scan, **true path (green) vs. estimated path (red)** |
+| `~/.venvs/slam-eval/bin/python Code/evaluation/plot_run.py ~/results/static_A_s0` | Picture of a run → `plot.png`: map + true / SLAM / odometry paths, and position error over time |
+| `~/.venvs/slam-eval/bin/python Code/evaluation/metrics.py ~/results/static_A_s0` | Re-score a run → `metrics.json` (run by `run_condition.sh`) |
 | `evo_traj bag2 run01 /odom /ground_truth --plot` | Plot trajectories from a bag (window opens via WSLg) |
 | `evo_ape bag2 run01 /ground_truth /odom -va --plot` | **ATE**: `-a` aligns trajectories, `-v` prints stats (rmse, mean, max...) |
 | `evo_rpe bag2 run01 /ground_truth /odom -va --delta 1 --delta_unit m` | **RPE** (drift) per 1 m travelled |
@@ -186,5 +199,6 @@ Never commit rosbags, `build/`, `install/` or `log/` — the repo's `.gitignore`
 | 🐧 | `chmod +x <file>` then `cd ~/eece5550_ws && colcon build --symlink-install` | `executable '<file>' not found on the libexec directory` — the script isn't executable (first `git pull`: the fix may already be on `main`) |
 | 🐧 | `rosdep update` | rosdep complains its cache is stale |
 | 🐧 | `sudo apt update && sudo apt upgrade` | Get the latest ROS package fixes (then re-run `--manifest` and tell the team) |
+| 🐧 | `sudo apt-mark hold 'ros-humble-*' 'libignition-*' 'ignition-*'` · `apt-mark showhold` | **Freeze** ROS + Gazebo versions before data collection (reference laptop: done 2026-12-01). To install or update one package later: `sudo apt-mark unhold <package>` first |
 | 🪟 | `wsl --shutdown` | Anything weird with WSL itself — full restart (note: this clears `/tmp`) |
 
