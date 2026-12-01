@@ -56,6 +56,8 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `bash setup_ros2_humble_wsl.sh --check` | Verify everything is installed (every line should say `ok`) |
 | `bash setup_ros2_humble_wsl.sh --manifest` | Write your versions to `~/eece5550_env_<linux-user>.txt` to compare with the team |
 | `bash smoke_test.sh` | End-to-end test: Gazebo → sensors → slam_toolbox → RViz2. Must end in `PASSED` |
+| `SW=1 bash smoke_test.sh` | Same, with CPU rendering for everything (machines whose GPU can't run Gazebo/RViz2) |
+| `bash clone_test.sh origin/<branch>` | **Before merging a pull request** (`git fetch` first): fresh clone of the branch inside Ubuntu → scripts executable → build → smoke test. Must end in `CLONE TEST PASSED`. No argument = the branch you're on (committed state) |
 | `source ~/.bashrc` | Reload environment in the current terminal (new terminals do it automatically) |
 | `printenv \| grep -E 'ROS_DISTRO\|TURTLEBOT3'` | Should show `ROS_DISTRO=humble`, `TURTLEBOT3_MODEL=waffle` |
 | `glxinfo -B \| grep renderer` | Which GPU is rendering (`llvmpipe` = CPU, slow) |
@@ -69,12 +71,14 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `ros2 launch tb3_slam_sim sim.launch.py` | Gazebo window + our Waffle in `test_room` + ROS bridge + RViz2 |
 | `ros2 launch tb3_slam_sim sim.launch.py gui:=false rviz:=false` | Same, headless (no windows) — for recordings |
 | `ros2 launch tb3_slam_sim sim.launch.py world:=<name>` | Another world from `Code/tb3_slam_sim/worlds/<name>.sdf` |
+| `ros2 launch tb3_slam_sim sim.launch.py world:=lab_static x:=1.8 y:=2.0` | The 10 × 8 m lab (Stage 1.1: walls, furniture, 17 textured posters), robot at the route start. Build once after the world file is added: `cd ~/eece5550_ws && colcon build --symlink-install` |
 | `ros2 run teleop_twist_keyboard teleop_twist_keyboard` | **Easiest way to drive** (second terminal; click its window first). `i` forward · `,` back · `j`/`l` turn left/right on the spot · `u`/`o` forward + turn left/right · `m`/`.` back + turn · **`k` stop**. A key jumps straight to the set speed and the robot **keeps doing it until you press `k`** (or another key) — it is not one step per press. Starts at 0.5 m/s: `z` = slower (−10 % per press), `q` = faster |
 | `ros2 run turtlebot3_teleop teleop_keyboard` | TurtleBot3's own keyboard tool: `w`/`x` speed up/down, `a`/`d` turn, `s` or space = stop. Each press only adds 0.01 m/s or 0.1 rad/s, and the last speed keeps being sent until you press `s` |
 | `ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"` | Stop the robot |
 | `ign topic -l` | List Gazebo-side topics (before the bridge) |
 | `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
 | `pkill -f "ign gazebo"` | Kill a stuck or leftover Gazebo |
+| `~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py` | (from the repo folder) Check the lab layout's route clearances, redraw `Code/tb3_slam_sim/docs/lab_floor_plan.png` and regenerate `Code/tb3_slam_sim/worlds/lab_static.sdf` + its poster images (`worlds/textures/`); then rebuild |
 
 ## 5. SLAM 🐧
 
@@ -158,9 +162,12 @@ task → push it → open a pull request on GitHub → mic0430 reviews and merge
 | `git clone https://github.com/mic0430/EECE5550_Proj.git ~/eece5550_ws/src/EECE5550` | First time: get the repo into your workspace |
 | `git checkout main && git pull` | **Before starting a task:** get the latest `main` |
 | `git checkout -b feat/<task>` | New branch for the task, e.g. `feat/ekf`, `feat/noise`, `setup/<your-name>` |
+| `git checkout main && git pull` · `git checkout feat/<task> && git merge main` | Bring fixes merged into `main` into your branch |
 | `git status` | What changed / what's staged |
 | `git add <file>` · `git add -A` | Stage changes |
 | `git commit -m "short message"` | Save a snapshot locally (on your branch) |
+| `chmod +x <file>` | Make a new script executable (Ubuntu) — `ros2 run`/`ros2 launch` only start executable files; git records it on commit |
+| `git update-index --chmod=+x <file>` | Same, when committing from Windows (git there can't see the flag) |
 | `git push -u origin feat/<task>` | Upload the branch (first push; later just `git push`). Then on GitHub: **Compare & pull request** |
 | `git checkout main && git pull` · `git branch -d feat/<task>` | After the pull request is merged: back to `main`, delete your local branch |
 | `git fetch --prune` | Forget branches that were deleted on GitHub |
@@ -176,6 +183,7 @@ Never commit rosbags, `build/`, `install/` or `log/` — the repo's `.gitignore`
 | 🐧 | `pkill -f "ign gazebo"` | Gazebo won't start / old robot still there |
 | 🐧 | `ros2 launch tb3_slam_sim sim.launch.py cpu_render:=true` | Lidar shows only tiny ranges (it's the default — make sure nobody set it to `false`) |
 | 🐧 | `export LIBGL_ALWAYS_SOFTWARE=1` | Gazebo/RViz2 window is black → CPU rendering **for this terminal only** |
+| 🐧 | `chmod +x <file>` then `cd ~/eece5550_ws && colcon build --symlink-install` | `executable '<file>' not found on the libexec directory` — the script isn't executable (first `git pull`: the fix may already be on `main`) |
 | 🐧 | `rosdep update` | rosdep complains its cache is stale |
 | 🐧 | `sudo apt update && sudo apt upgrade` | Get the latest ROS package fixes (then re-run `--manifest` and tell the team) |
 | 🪟 | `wsl --shutdown` | Anything weird with WSL itself — full restart (note: this clears `/tmp`) |
