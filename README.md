@@ -57,16 +57,14 @@ task is listed in [`Stages.md`](Project%20Log/Stages.md); status is in [`Progres
 
 | Member | Sensor | Configs | Main tasks |
 |---|---|---|---|
-| Michael | Lidar | A, B | Setup kit + robot (0.1 ✅), worlds (1.1), route follower (1.2), dev clips + official bags (1.3, 1.4), baseline (2.1), lidar odometry (3.3) |
+| Michael | Lidar | A, B | Setup kit + robot (0.1 ✅), sensor notes for all sensors (0.3), worlds (1.1 ✅), route follower (1.2), dev clips + official bags (1.3, 1.4), baseline (2.1), lidar odometry (3.3) |
 | Nikhil | IMU + EKF | D | Noise injection (3.1), custom EKF (3.2), evaluation v1 with Michael (2.2) |
 | Alyssa | Camera | C, E | RTAB-Map pipeline (3.4), full evaluation with Michael (3.5) |
 
-**Your first tasks (everyone):**
-
-1. **Set up your machine (Stage 0.2):** follow the Quick start above. Done when `--check` shows every line "ok",
-   `smoke_test.sh` ends in PASSED, and your version manifest is in `Code/setup/manifests/` (commit it on a branch
-   `setup/<your-name>` and open a pull request — see *Team workflow* below and `Code/setup/README.md` step 3).
-2. **Sensor notes (Stage 0.3):** half a page on your sensor's strengths and limits for SLAM, in `Deliverables/`.
+**Your first task (everyone) — set up your machine (Stage 0.2):** follow the Quick start above. Done when
+`--check` shows every line "ok", `smoke_test.sh` ends in PASSED, and your version manifest is in
+`Code/setup/manifests/` (commit it on a branch `setup/<your-name>` and open a pull request — see *Team workflow*
+below and `Code/setup/README.md` step 3). The sensor notes (Stage 0.3) are written by mic0430 for all sensors.
 
 ## Repo layout
 
@@ -92,6 +90,18 @@ every configuration and every noise seed is evaluated on, and they're shared wit
 | **Dynamic** | Same layout + 2–3 obstacles moving on fixed, timed paths | Exactly the same route, sensors and settings |
 
 Both are recorded on one machine, with Gazebo's built-in sensor noise **off**, so nothing in the simulation is random.
+
+**Recorded 2026-12-01** (commit `8c4c598`, 199 s each, all 13 topics at full rate). They're attached to the repo's
+GitHub release **`bags-v1`** (checksums in [`Code/pipeline/datasets.yaml`](Code/pipeline/datasets.yaml)); 30-second
+dev clips are in release `dev-clips-v1`. Get them in your Ubuntu terminal:
+
+```bash
+sudo apt install gh && gh auth login     # once: GitHub.com -> HTTPS -> web browser
+cd ~/eece5550_ws/src/EECE5550 && git pull
+bash Code/pipeline/fetch_bags.sh         # -> ~/bags/official/{static,dynamic}, SHA-256 verified
+```
+
+Bags stay in `~/bags` (Ubuntu), never in the repo folder.
 
 **Why mic0430 records them:** all official data has to come from a *single* machine (see below), and it should be
 the fastest one: the simulation renders its sensors on the CPU, so inside a Mac VM it runs too slowly for a
