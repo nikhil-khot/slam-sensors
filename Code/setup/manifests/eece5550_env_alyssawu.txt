@@ -1,0 +1,23 @@
+# EECE 5550 environment manifest -- 2026-11-20T14:15:50-05:00 -- alyssawu
+os        Ubuntu 22.04.5 LTS
+kernel    6.18.58.1-microsoft-standard-WSL2
+renderer  llvmpipe (LLVM 15.0.7, 256 bits)
+mem       15Gi   cpus 8
+# apt
+libignition-gazebo6 6.18.0-1~jammy
+ros-humble-desktop 0.10.0-1jammy.20261110.141738
+ros-humble-robot-localization 3.5.5-1jammy.20261110.114902
+ros-humble-ros-gz 0.244.27-1jammy.20261110.143018
+ros-humble-ros-gz-bridge 0.244.27-1jammy.20261110.110817
+ros-humble-ros-gz-sim 0.244.27-1jammy.20261110.095230
+ros-humble-rosbag2-storage-mcap 0.15.17-1jammy.20261110.121520
+ros-humble-rtabmap-ros 0.23.13-1jammy.20261111.094436
+ros-humble-slam-toolbox 2.6.10-1jammy.20261110.140327
+ros-humble-turtlebot3-description 2.3.7-1jammy.20261110.023046
+# python venv
+evo==1.38.0
+matplotlib==3.10.9
+numpy==2.2.6
+pandas==2.3.3
+rosbags==0.11.9
+scipy==1.15.3
