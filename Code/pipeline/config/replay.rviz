@@ -61,16 +61,7 @@ Visualization Manager:
       Color: 255; 25; 0
       Line Style: Billboards
       Line Width: 0.03
-    - Class: rviz_default_plugins/RobotModel
-      Name: RobotModel
-      Enabled: true
-      Description Source: Topic
-      Description Topic:
-        Value: /robot_description
-        Depth: 5
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Durability Policy: Transient Local
+  # No RobotModel: a replay plays only the topics its config needs (no /joint_states), so the wheels have no TF.
   Global Options:
     Background Color: 48; 48; 48
     Fixed Frame: map
