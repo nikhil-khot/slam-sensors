@@ -49,6 +49,14 @@ POSTERS = [
     # island faces the route passes
     (4.0, 3.6, 4.8, 3.6), (5.4, 3.6, 6.2, 3.6), (7.3, 4.0, 7.3, 4.8), (4.0, 4.4, 4.8, 4.4),
 ]
+# Moving obstacles -- lab_dynamic only. Each circles at a constant speed (Gazebo VelocityControl with an initial
+# velocity), so its position is a fixed function of simulation time: the same in every run, no extra node.
+# name: (centre x, centre y, path radius, speed m/s, start angle deg, body radius, height)
+MOVERS = {
+    "Walker S": (6.60, 0.95, 0.30, 0.25, 0, 0.20, 1.70),     # south of the route, in front of the south-wall posters
+    "Walker W": (2.85, 4.00, 0.30, 0.25, 90, 0.20, 1.70),    # inside the loop, west of the lab bench
+    "Cart N":   (5.00, 5.30, 0.35, 0.25, 180, 0.22, 1.00),   # inside the loop, north of the lab bench
+}
 # Counter-clockwise loop around the island, back to the start for loop closure
 START = (1.8, 2.0, 0.0)         # x, y, yaw (rad)
 ROUTE = [(1.8, 2.0), (8.6, 2.0), (8.6, 6.4), (1.8, 6.4), (1.8, 2.0)]
@@ -93,12 +101,26 @@ def check_layout():
     return worst, nearest_surface
 
 
+def check_movers():
+    """For each moving obstacle: smallest gap (m) to the robot's edge anywhere on the route, and to furniture/walls."""
+    route = _route_samples()
+    out = {}
+    for name, (cx, cy, pr, _, _, br, _) in MOVERS.items():
+        sweep = pr + br                               # everything the obstacle's body ever covers
+        to_robot = min(math.hypot(px - cx, py - cy) for px, py in route) - sweep - ROBOT_RADIUS
+        statics = [_dist_point_box(cx, cy, b) for b in BOXES.values()]
+        statics += [math.hypot(cx - x, cy - y) - r for x, y, r, _ in CYLINDERS.values()]
+        statics.append(min(cx, cy, ROOM_W - cx, ROOM_H - cy))
+        out[name] = (to_robot, min(statics) - sweep, 2 * math.pi * pr / MOVERS[name][3])
+    return out
+
+
 # ----------------------------------------------------------------------------- floor plan
 
 # Reference palette (dataviz skill, light mode): route = slot 1 blue, posters = slot 2 orange,
 # lidar range = slot 3 aqua. Furniture and walls are neutral, text is ink.
 SURFACE, INK, INK2 = "#fcfcfb", "#0b0b0b", "#52514e"
-BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+BLUE, ORANGE, AQUA, VIOLET = "#2a78d6", "#eb6834", "#1baf7a", "#7c5cd6"
 WALL_GRAY, FURN_FILL, FURN_EDGE, GRID = "#52514e", "#d9d8d3", "#8a8984", "#e6e5e1"
 
 
@@ -148,6 +170,13 @@ def draw_floor_plan(out_png):
     for x0, y0, x1, y1 in POSTERS:
         ax.plot([x0, x1], [y0, y1], color=ORANGE, linewidth=5, solid_capstyle="butt", zorder=4)
 
+    # moving obstacles (lab_dynamic only): circular path + body at its start position
+    for name, (cx, cy, pr, v, a0, br, h) in MOVERS.items():
+        ax.add_patch(Circle((cx, cy), pr, fill=False, edgecolor=VIOLET, linewidth=1.5, linestyle=(0, (3, 2)), zorder=4))
+        bx, by = cx + pr * math.cos(math.radians(a0)), cy + pr * math.sin(math.radians(a0))
+        ax.add_patch(Circle((bx, by), br, facecolor=VIOLET, edgecolor="none", alpha=0.85, zorder=4))
+        ax.text(cx, cy - pr - br - 0.12, name, ha="center", va="top", fontsize=8.5, color=INK2, zorder=6)
+
     # route + direction arrows
     rx, ry = zip(*ROUTE)
     ax.plot(rx, ry, color=BLUE, linewidth=2, zorder=5)
@@ -181,9 +210,9 @@ def draw_floor_plan(out_png):
     ax.set_ylabel("y (m)", color=INK2, fontsize=10)
 
     L = route_length()
-    ax.set_title("lab_static — floor plan (draft for review)", loc="left", fontsize=14, color=INK, pad=26)
+    ax.set_title("lab_static / lab_dynamic — floor plan", loc="left", fontsize=14, color=INK, pad=26)
     ax.text(0.0, 1.015, f"{ROOM_W:.0f} × {ROOM_H:.0f} m room · route {L:.1f} m counter-clockwise "
-            f"≈ {L / ROUTE_SPEED / 60:.1f} min at {ROUTE_SPEED} m/s · lab_dynamic = same layout + 2–3 moving obstacles",
+            f"≈ {L / ROUTE_SPEED / 60:.1f} min at {ROUTE_SPEED} m/s · lab_dynamic = same layout + {len(MOVERS)} moving obstacles",
             transform=ax.transAxes, fontsize=9.5, color=INK2)
 
     handles = [
@@ -191,6 +220,8 @@ def draw_floor_plan(out_png):
         Rectangle((0, 0), 1, 1, facecolor=FURN_FILL, edgecolor=FURN_EDGE, label="Furniture (solid, lidar sees it)"),
         Line2D([], [], color=ORANGE, linewidth=5, label="Posters / textures (0.1–0.9 m high, for the camera)"),
         Line2D([], [], color=BLUE, linewidth=2, marker=">", markersize=7, label="Route (ground-truth waypoints)"),
+        Line2D([], [], color=VIOLET, linewidth=1.5, linestyle=(0, (3, 2)), marker="o", markersize=8,
+               label="Moving obstacle + its circle (lab_dynamic only)"),
         Line2D([], [], color=AQUA, linewidth=1.5, linestyle=(0, (5, 4)), label="Lidar reach (3.5 m) from one point"),
     ]
     leg = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False,
@@ -287,8 +318,38 @@ def _poster_model(i, seg):
             f'      </link>\n    </model>\n')
 
 
+MOVER_RGB = {"Walker": (0.20, 0.35, 0.75), "Cart": (0.85, 0.60, 0.15)}
+
+
+def _mover_model(name, spec):
+    """A cylinder that circles forever: VelocityControl's initial velocity (body frame) + turn rate = speed / radius.
+    No gravity and 2 mm above the floor, so no friction disturbs it: its pose is an exact function of sim time."""
+    cx, cy, pr, v, a0, br, h = spec
+    a = math.radians(a0)
+    x, y = cx + pr * math.cos(a), cy + pr * math.sin(a)
+    yaw = a + math.pi / 2                       # heading along the circle, counter-clockwise
+    m = 40.0
+    ixx = m * (3 * br ** 2 + h ** 2) / 12
+    izz = m * br ** 2 / 2
+    geom = f"<cylinder><radius>{br:.3f}</radius><length>{h:.3f}</length></cylinder>"
+    rgb = MOVER_RGB["Cart" if name.startswith("Cart") else "Walker"]
+    return (f'    <model name="{_slug(name)}">\n'
+            f'      <pose>{x:.3f} {y:.3f} {h / 2 + 0.002:.3f} 0 0 {yaw:.4f}</pose>\n'
+            f'      <link name="link">\n        <gravity>false</gravity>\n'
+            f'        <inertial><mass>{m:g}</mass><inertia><ixx>{ixx:.4f}</ixx><iyy>{ixx:.4f}</iyy><izz>{izz:.4f}</izz>'
+            f'<ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>\n'
+            f'        <collision name="c"><geometry>{geom}</geometry></collision>\n'
+            f'        <visual name="v"><geometry>{geom}</geometry>{_material(rgb)}</visual>\n'
+            f'      </link>\n'
+            f'      <plugin filename="ignition-gazebo-velocity-control-system" name="ignition::gazebo::systems::VelocityControl">\n'
+            f'        <initial_linear>{v:g} 0 0</initial_linear>\n'
+            f'        <initial_angular>0 0 {v / pr:.6f}</initial_angular>\n'
+            f'      </plugin>\n    </model>\n')
+
+
 def write_sdf(out_sdf, world_name="lab_static"):
-    """Static lab world: walls, furniture and textured posters from the tables above."""
+    """Lab world: walls, furniture and textured posters; lab_dynamic adds the moving obstacles (MOVERS)."""
+    dynamic = world_name == "lab_dynamic"
     t, h = WALL_T, WALL_H
     walls = {  # name: (centre x, centre y, size x, size y) -- walls sit outside the inner room
         "south": (ROOM_W / 2, -t / 2, ROOM_W + 2 * t, t),
@@ -308,10 +369,15 @@ def write_sdf(out_sdf, world_name="lab_static"):
                                     f"<cylinder><radius>{r:.3f}</radius><length>{ch:.3f}</length></cylinder>", FURNITURE_RGB))
     for i, seg in enumerate(POSTERS):
         models.append(_poster_model(i, seg))
+    if dynamic:
+        for name, spec in MOVERS.items():
+            models.append(_mover_model(name, spec))
     gx, gy = ROOM_W / 2, ROOM_H / 2
+    movers_note = (f"\n  Same layout as lab_static + {len(MOVERS)} obstacles circling at constant speed "
+                   f"(their positions are a fixed function of sim time).") if dynamic else ""
     sdf = f"""<?xml version="1.0"?>
 <!--
-  {world_name}: {ROOM_W:g} m x {ROOM_H:g} m lab for the official recordings (Stage 1.1).
+  {world_name}: {ROOM_W:g} m x {ROOM_H:g} m lab for the official recordings (Stage 1.1).{movers_note}
   GENERATED by tools/lab_layout.py: change the layout there and re-run it; don't edit this file by hand.
   Origin = the room's south-west inner corner (x east, y north). Robot start: x={START[0]} y={START[1]}
   (ros2 launch tb3_slam_sim sim.launch.py world:={world_name} x:={START[0]} y:={START[1]}).
@@ -374,7 +440,12 @@ if __name__ == "__main__":
     out = Path(__file__).resolve().parents[1] / "docs" / "lab_floor_plan.png"
     draw_floor_plan(out)
     print(f"floor plan -> {out}")
-    sdf = Path(__file__).resolve().parents[1] / "worlds" / "lab_static.sdf"
-    write_textures(sdf.parent / TEXTURE_DIR)
-    write_sdf(sdf)
-    print(f"world      -> {sdf} (+ {len(POSTERS)} poster textures in {TEXTURE_DIR}/)")
+    print("moving obstacles (lab_dynamic): smallest gap to the robot's edge / to furniture or walls, lap time:")
+    for name, (to_robot, to_static, lap) in check_movers().items():
+        flag = "OK" if to_robot >= 0.3 and to_static >= 0.1 else "TIGHT"
+        print(f"  {name:<9} {to_robot:4.2f} m / {to_static:4.2f} m   lap {lap:4.1f} s  {flag}")
+    worlds = Path(__file__).resolve().parents[1] / "worlds"
+    write_textures(worlds / TEXTURE_DIR)
+    for name in ("lab_static", "lab_dynamic"):
+        write_sdf(worlds / f"{name}.sdf", name)
+    print(f"worlds     -> {worlds}/lab_static.sdf, lab_dynamic.sdf (+ {len(POSTERS)} poster textures in {TEXTURE_DIR}/)")
