@@ -225,8 +225,70 @@ def _slug(name):
     return "".join(ch if ch.isalnum() else "_" for ch in name.lower()).strip("_").replace("__", "_")
 
 
+POSTER_Z = (0.1, 0.9)           # bottom / top (m), matches the floor-plan note at the top
+POSTER_T = 0.005                # panel thickness (m)
+TEXTURE_DIR = "textures"        # next to the world file: worlds/textures/poster_NN.png
+
+
+def _poster_normal(x0, y0, x1, y1):
+    """Unit normal pointing from the poster's surface into free space (room interior, not inside furniture)."""
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    candidates = [(0, 1), (0, -1)] if abs(y1 - y0) < 1e-9 else [(1, 0), (-1, 0)]
+    for nx, ny in candidates:
+        px, py = mx + 0.05 * nx, my + 0.05 * ny
+        in_room = 0 < px < ROOM_W and 0 < py < ROOM_H
+        in_box = any(b[0] < px < b[2] and b[1] < py < b[3] for b in BOXES.values())
+        if in_room and not in_box:
+            return nx, ny
+    raise ValueError(f"poster {(x0, y0, x1, y1)} has no free side")
+
+
+def write_textures(out_dir, size=512):
+    """One distinct, high-contrast image per poster (random shapes, sharp corners = visual features). Seeded."""
+    import random
+    from PIL import Image, ImageDraw          # pillow comes with matplotlib in the team venv
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for i in range(len(POSTERS)):
+        rng = random.Random(5550 + i)
+        img = Image.new("RGB", (size, size), tuple(rng.randint(205, 255) for _ in range(3)))
+        d = ImageDraw.Draw(img)
+        for _ in range(45):
+            col = tuple(rng.randint(0, 190) for _ in range(3))
+            x, y = rng.randint(-40, size), rng.randint(-40, size)
+            w, h = rng.randint(18, 150), rng.randint(18, 150)
+            kind = rng.random()
+            if kind < 0.35:
+                d.rectangle([x, y, x + w, y + h], fill=col)
+            elif kind < 0.6:
+                d.ellipse([x, y, x + w, y + h], fill=col)
+            elif kind < 0.8:
+                d.polygon([(x, y), (x + w, y + rng.randint(-60, 60)), (x + rng.randint(-60, 60), y + h)], fill=col)
+            else:
+                d.line([(x, y), (x + w, y + h)], fill=col, width=rng.randint(4, 14))
+        d.rectangle([0, 0, size - 1, size - 1], outline=(20, 20, 20), width=10)
+        img.save(out_dir / f"poster_{i:02d}.png", optimize=True)
+
+
+def _poster_model(i, seg):
+    x0, y0, x1, y1 = seg
+    nx, ny = _poster_normal(*seg)
+    length = math.hypot(x1 - x0, y1 - y0)
+    zb, zt = POSTER_Z
+    off = POSTER_T / 2 + 0.002                  # just in front of the surface (no flicker between faces)
+    cx, cy = (x0 + x1) / 2 + nx * off, (y0 + y1) / 2 + ny * off
+    sx, sy = (length, POSTER_T) if ny else (POSTER_T, length)
+    geom = f"<box><size>{sx:.3f} {sy:.3f} {zt - zb:.3f}</size></box>"
+    mat = (f"<material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse>"
+           f"<pbr><metal><albedo_map>{TEXTURE_DIR}/poster_{i:02d}.png</albedo_map></metal></pbr></material>")
+    return (f'    <model name="poster_{i:02d}">\n      <static>true</static>\n'
+            f'      <pose>{cx:.3f} {cy:.3f} {(zb + zt) / 2:.3f} 0 0 0</pose>\n'
+            f'      <link name="link">\n        <collision name="c"><geometry>{geom}</geometry></collision>\n'
+            f'        <visual name="v"><geometry>{geom}</geometry>{mat}</visual>\n'
+            f'      </link>\n    </model>\n')
+
+
 def write_sdf(out_sdf, world_name="lab_static"):
-    """Static lab world: walls + furniture from the tables above (posters are added in the next step)."""
+    """Static lab world: walls, furniture and textured posters from the tables above."""
     t, h = WALL_T, WALL_H
     walls = {  # name: (centre x, centre y, size x, size y) -- walls sit outside the inner room
         "south": (ROOM_W / 2, -t / 2, ROOM_W + 2 * t, t),
@@ -244,6 +306,8 @@ def write_sdf(out_sdf, world_name="lab_static"):
     for name, (cx, cy, r, ch) in CYLINDERS.items():
         models.append(_static_model(_slug(name), (cx, cy, ch / 2),
                                     f"<cylinder><radius>{r:.3f}</radius><length>{ch:.3f}</length></cylinder>", FURNITURE_RGB))
+    for i, seg in enumerate(POSTERS):
+        models.append(_poster_model(i, seg))
     gx, gy = ROOM_W / 2, ROOM_H / 2
     sdf = f"""<?xml version="1.0"?>
 <!--
@@ -311,5 +375,6 @@ if __name__ == "__main__":
     draw_floor_plan(out)
     print(f"floor plan -> {out}")
     sdf = Path(__file__).resolve().parents[1] / "worlds" / "lab_static.sdf"
+    write_textures(sdf.parent / TEXTURE_DIR)
     write_sdf(sdf)
-    print(f"world      -> {sdf}")
+    print(f"world      -> {sdf} (+ {len(POSTERS)} poster textures in {TEXTURE_DIR}/)")

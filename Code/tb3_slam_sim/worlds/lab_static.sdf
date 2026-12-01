@@ -158,5 +158,141 @@
         <visual name="v"><geometry><cylinder><radius>0.300</radius><length>0.900</length></cylinder></geometry><material><ambient>0.55 0.45 0.35 1</ambient><diffuse>0.55 0.45 0.35 1</diffuse></material></visual>
       </link>
     </model>
+    <model name="poster_00">
+      <static>true</static>
+      <pose>1.400 0.005 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_00.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_01">
+      <static>true</static>
+      <pose>3.000 0.005 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_01.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_02">
+      <static>true</static>
+      <pose>6.600 0.005 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_02.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_03">
+      <static>true</static>
+      <pose>7.900 0.005 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.600 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.600 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_03.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_04">
+      <static>true</static>
+      <pose>9.995 1.600 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_04.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_05">
+      <static>true</static>
+      <pose>9.995 3.200 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_05.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_06">
+      <static>true</static>
+      <pose>9.995 5.800 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_06.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_07">
+      <static>true</static>
+      <pose>1.950 7.995 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.700 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.700 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_07.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_08">
+      <static>true</static>
+      <pose>5.400 7.995 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_08.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_09">
+      <static>true</static>
+      <pose>6.800 7.995 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_09.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_10">
+      <static>true</static>
+      <pose>8.200 7.995 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_10.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_11">
+      <static>true</static>
+      <pose>0.005 3.600 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_11.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_12">
+      <static>true</static>
+      <pose>0.005 6.400 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_12.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_13">
+      <static>true</static>
+      <pose>4.400 3.595 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_13.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_14">
+      <static>true</static>
+      <pose>5.800 3.595 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_14.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_15">
+      <static>true</static>
+      <pose>7.304 4.400 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.005 0.800 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.005 0.800 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_15.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="poster_16">
+      <static>true</static>
+      <pose>4.400 4.405 0.500 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.800 0.005 0.800</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.800 0.005 0.800</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><pbr><metal><albedo_map>textures/poster_16.png</albedo_map></metal></pbr></material></visual>
+      </link>
+    </model>
   </world>
 </sdf>
