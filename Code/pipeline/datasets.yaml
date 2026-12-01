@@ -1,0 +1,24 @@
+# Official rosbags (Stage 1.4) -- written by Code/pipeline/record_official.sh. Never edit by hand.
+recorded: '2026-12-01'
+commit: 8c4c598
+release: bags-v1
+environment_manifest: env_manifest.txt (in the release)
+how_to_get: bash Code/pipeline/fetch_bags.sh  (downloads, unpacks into ~/bags/official,
+  checks SHA-256)
+bags:
+  static:
+    world: lab_static
+    folder: ~/bags/official/static
+    file: static/static_0.mcap
+    sha256: 7e4bece4c61aaf418c01288945a113610b5f891fb80d6ae1d2559b7e132fceed
+    size_mb: 802.0
+    duration_s: 199.2
+    messages: 477036
+  dynamic:
+    world: lab_dynamic
+    folder: ~/bags/official/dynamic
+    file: dynamic/dynamic_0.mcap
+    sha256: 9296a7b40661147745a8b6ef995d64aa243281a3765951833a9f6b8db1ea30d8
+    size_mb: 836.2
+    duration_s: 199.2
+    messages: 476988
