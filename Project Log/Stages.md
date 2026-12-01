@@ -7,6 +7,12 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
+> **Where we are (2026-12-01):** Stage **0** — reference laptop ✅, Alyssa's manifest merged (re-run `smoke_test.sh`
+> after `git pull`), Nikhil's setup pending. Stage **1** — static lab world built (walls, furniture, 17 textured
+> posters; branch `feat/worlds`); next: dynamic world, route follower, recordings. Stages **2–3** not started — the
+> modules (noise, EKF, RTAB-Map) can start now on the lab world; they only need the official recordings at Stage 4.
+> We're behind the planned weeks below. Task-by-task status: [`Progress.md`](Progress.md).
+
 ## Overview
 
 | Stage | Name | Level | Goal | Planned week |
