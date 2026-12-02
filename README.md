@@ -77,6 +77,8 @@ below and `Code/setup/README.md` step 3). The sensor notes (Stage 0.3) are writt
 | [`Project Log/Progress.md`](Project%20Log/Progress.md) | Status (% done), Level 1/2/3 tasks, key decisions, session log |
 | [`Project Log/Command List.md`](Project%20Log/Command%20List.md) | Tested commands: WSL, Gazebo, SLAM, RViz2, rosbag, git, evo |
 | [`Project Log/Structure.md`](Project%20Log/Structure.md) | What every folder and file is for |
+| [`Project Log/Terms.md`](Project%20Log/Terms.md) | Glossary: ATE, RMSE, RPE, bags, seeds, configs, SLAM terms — and what each means in this project |
+| [`Project Log/Questions.md`](Project%20Log/Questions.md) | What we're trying to find out: the proposal's questions, upcoming design questions, things we noticed |
 | [`Deliverables/`](Deliverables/) | Proposal (later: report, slides) |
 
 ## The official dataset: two rosbags, recorded once
@@ -129,6 +131,18 @@ the recording machine. Any fast member *could* do it — what matters is that it
 official bag ──> seeded noise injection ──> EKF (Configs D/E/F) ──> slam_toolbox / RTAB-Map ──> evo
                                                                      (ATE, RPE, map accuracy, ghost obstacles, failure rate)
 ```
+
+One run = one command, e.g. Condition 1 (Config A, static world): `RVIZ=true bash Code/pipeline/run_condition.sh static A 0`
+(~3.5 min; no Gazebo — the bag is played back). This is what RViz2 shows when the bag ends:
+
+![Condition 1 replay in RViz2: slam_toolbox's map of the lab with the true and estimated paths](Code/pipeline/docs/replay_rviz.png)
+
+- **The map** is built by slam_toolbox from the lidar alone: **light grey** = seen and empty, **black edges** = walls and
+  furniture the lidar hit, **dark grey** = never seen (outside the room, inside solid furniture, and small gaps beside the
+  route — see [`Questions.md`](Project%20Log/Questions.md) O1). Orange dots = the last lidar scan.
+- **Green** = the true path (ground truth), **red** = where SLAM thought the robot was. They overlap almost everywhere:
+  the SLAM estimate stays within 3.8 cm of the truth (**ATE 2.05 cm**; wheel odometry alone: 3.78 cm).
+- Words like ATE and RMSE: [`Terms.md`](Project%20Log/Terms.md).
 
 ### Why benchmark the machines before splitting the work?
 

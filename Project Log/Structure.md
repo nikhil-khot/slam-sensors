@@ -41,7 +41,9 @@ EECE5550/
 │   │   ├── datasets.yaml              The official bags: commit, release, SHA-256, size, duration (written by record_official.sh)
 │   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in ~/results/
 │   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM: robot model + odometry TF + slam_toolbox + recorder
-│   │   └── config/                    slam_toolbox_sync.yaml (same settings for A/B/D/F), replay.rviz (map + true vs. SLAM path)
+│   │   ├── wait_for_subscribers.py    Used by the replay: the bag starts only once SLAM and the recorder are listening
+│   │   ├── config/                    slam_toolbox_sync.yaml (same settings for A/B/D/F), replay.rviz (map + true vs. SLAM path)
+│   │   └── docs/replay_rviz.png       Screenshot of the Condition 1 replay in RViz2 (shown in the README)
 │   ├── evaluation/                    Scoring (Implementation Proposal 4.5)
 │   │   ├── pose_recorder.py           During a replay: traj_est.tum (SLAM pose at every scan), traj_gt.tum, traj_odom.tum
 │   │   ├── metrics.py                 ATE + RPE with evo -> metrics.json
@@ -72,6 +74,8 @@ EECE5550/
 │   ├── Stages.md                      Fixed reference: every stage (0-6), its tasks, owners, what they involve, done-when, timeline
 │   ├── Command List.md                Tested terminal commands (PowerShell + Ubuntu) grouped by task
 │   ├── Structure.md                   This file — what each folder and file is for
+│   ├── Terms.md                       Glossary: ATE, RMSE, RPE, bag, seed, sync mode, ... — what each means in this project
+│   ├── Questions.md                   What we're trying to find out: proposal questions, upcoming design questions, observations
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners
 └── Deliverables/
     └── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
