@@ -7,11 +7,12 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-01):** Stage **0** — reference laptop ✅, Alyssa's manifest merged (re-run `smoke_test.sh`
-> after `git pull`), Nikhil's setup pending. Stage **1** — static lab world built (walls, furniture, 17 textured
-> posters; branch `feat/worlds`); next: dynamic world, route follower, recordings. Stages **2–3** not started — the
-> modules (noise, EKF, RTAB-Map) can start now on the lab world; they only need the official recordings at Stage 4.
-> We're behind the planned weeks below. Task-by-task status: [`Progress.md`](Progress.md).
+> **Where we are (2026-12-01):** Stage **0** — reference laptop ✅ (updated + packages held), Alyssa's manifest merged
+> (re-run `smoke_test.sh` after `git pull`), Nikhil's manifest pending. Stage **1 ✅** — both lab worlds, route follower,
+> dev clips and the **two official bags**: GitHub release `bags-v1` (get them with `bash Code/pipeline/fetch_bags.sh`).
+> Stage **2 ✅** — one command per run (`bash Code/pipeline/run_condition.sh static A 0`); Condition 1: SLAM ATE 2.05 cm
+> vs. 3.78 cm for wheel odometry alone. Now: Stage **3** modules on the official bags — noise (3.1) + EKF (3.2) Nikhil,
+> lidar odometry (3.3) Michael, RTAB-Map (3.4) Alyssa. Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview
 
@@ -35,7 +36,7 @@ Weekly milestones: IP §5 · If time runs short: IP §6.
 | **0** | **Environment** | | | |
 | 0.1 | Setup kit + custom Waffle | Michael | Smoke test PASS on the reference laptop | [`Code/setup/README.md`](../Code/setup/README.md), IP §2.1 |
 | 0.2 | Every machine set up | all | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | [`SETUP.md`](../SETUP.md) |
-| 0.3 | Sensor review (lidar, IMU, camera, ultrasonic) | each owner | ½-page notes per sensor in `Deliverables/` | — |
+| 0.3 | Sensor review (lidar, IMU, camera, ultrasonic) | Michael | ½-page notes per sensor in `Deliverables/` | — |
 | **1** | **Data** | | | |
 | 1.1 | Static + dynamic worlds | Michael | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | IP §3 |
 | 1.2 | Route follower | Michael | 3 runs in a row, no teleop, path difference < 2 cm | IP §3 |
