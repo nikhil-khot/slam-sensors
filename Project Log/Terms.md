@@ -88,6 +88,8 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Gazebo Fortress** | The 3D robot simulator (physics + sensors) | Simulates the robot and the lab; renders its sensors on the CPU under WSL2. Connected to ROS by the `ros_gz` bridge |
 | **RViz2** | ROS's viewer: shows maps, scans, paths, robot | Only for watching — it never changes a result. In a replay: map, scan, **true path (green) vs. SLAM path (red)** |
 | **WSL2 / WSLg** | Ubuntu inside Windows / the part that shows Linux windows on the Windows desktop | If Linux windows stop appearing: `wsl --shutdown` |
+| **GitHub Release** | Files attached to a tagged version of a repo, outside git history (up to 2 GB each) | Where the bags live: `bags-v1` (official), `dev-clips-v1` (30 s clips) |
+| **GitHub CLI (`gh`)** | GitHub from the terminal, logged in as you | Downloads the (private) release straight into Ubuntu — `fetch_bags.sh` uses it; also `gh pr list/view/create` for pull requests |
 | **Manifest** | A list of every installed package version | `Code/setup/manifests/`: compared across machines (Stage 0.2, 4.1) |
 | **Package hold** | Tells apt never to update a package | Keeps every machine's ROS + Gazebo versions frozen for the experiment |
 | **Smoke test / clone test** | A quick end-to-end check that everything works / the same on a fresh copy of a branch | `smoke_test.sh` (Gazebo → sensors → SLAM → RViz2); `clone_test.sh` before every merge |

@@ -7,12 +7,12 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-01):** Stage **0** — reference laptop ✅ (updated + packages held), Alyssa's manifest merged
-> (re-run `smoke_test.sh` after `git pull`), Nikhil's manifest pending. Stage **1 ✅** — both lab worlds, route follower,
-> dev clips and the **two official bags**: GitHub release `bags-v1` (get them with `bash Code/pipeline/fetch_bags.sh`).
-> Stage **2 ✅** — one command per run (`bash Code/pipeline/run_condition.sh static A 0`); Condition 1: SLAM ATE 2.05 cm
-> vs. 3.78 cm for wheel odometry alone. Now: Stage **3** modules on the official bags — noise (3.1) + EKF (3.2) Nikhil,
-> lidar odometry (3.3) Michael, RTAB-Map (3.4) Alyssa. Task-by-task status: [`Progress.md`](Progress.md).
+> **Where we are (2026-12-03):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
+> `bags-v1` (`bash Code/pipeline/fetch_bags.sh`); one command per run (`bash Code/pipeline/run_condition.sh static A 0`),
+> Condition 1: SLAM ATE 2.05 cm vs. 3.78 cm for wheel odometry alone. **Now: Stage 3**, everyone working in parallel from
+> the official bags — issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9) Nikhil: noise (3.1) + EKF (3.2) + Config D · issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10) Alyssa: RTAB-Map (3.4),
+> Configs C + E · Michael: lidar odometry (3.3, Config B) + full evaluation (3.5). Task-by-task status:
+> [`Progress.md`](Progress.md).
 
 ## Overview
 
@@ -46,10 +46,10 @@ Weekly milestones: IP §5 · If time runs short: IP §6.
 | 2.1 | Condition 1 (Config A, static) | Michael | slam_toolbox map of the static world; RViz2 shows estimated vs. true path | IP §4, §4.4 |
 | 2.2 | Evaluation v1 | Michael + Nikhil | `metrics.json` with ATE for Condition 1 | IP §4.5, [Command List](Command%20List.md) §10 |
 | **3** | **Modules** | | | |
-| 3.1 | Noise injection | Nikhil | Same seed → identical checksum twice; noise stats match the model | IP §4.1 |
-| 3.2 | Custom EKF | Nikhil | Unit tests pass; odometry-level ATE beats raw `/odom` on noisy data; agrees with `robot_localization` | IP §4.2 |
+| 3.1 | Noise injection | Nikhil | Same seed → identical checksum twice; noise stats match the model | IP §4.1, issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9) |
+| 3.2 | Custom EKF | Nikhil | Unit tests pass; odometry-level ATE beats raw `/odom` on noisy data; agrees with `robot_localization`; Config D (Condition 7) runs end-to-end | IP §4.2, issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9) |
 | 3.3 | Lidar odometry (Config B) | Michael | rf2o (or icp_odometry) runs Condition 3 end-to-end | IP §4.3 |
-| 3.4 | RTAB-Map pipeline (Configs C, E) | Alyssa | Condition 5 produces a 2D map + trajectory | IP §4.3 |
+| 3.4 | RTAB-Map pipeline (Configs C, E) | Alyssa | RTAB-Map tracks the camera through the whole room; Condition 5 produces a 2D map + trajectory | IP §4.3, issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10) |
 | 3.5 | Full evaluation | Michael + Alyssa | RPE, map accuracy, ghost cells, failure flag on any run | IP §4.5 |
 | **4** | **Runs** | | | |
 | 4.1 | Freeze + cross-machine check | all | `v1.0-runs` tag; packages held; check passes (or fallback chosen) | IP §2.2, [README](../README.md) *Why benchmark the machines* |
