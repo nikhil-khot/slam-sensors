@@ -1,0 +1,96 @@
+# Terms — EECE 5550 "Sensors in SLAM"
+
+The words we use in this project: what each one means in general, and what it means **here** (which file, topic,
+number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
+[`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
+
+**Last updated:** 2026-12-03
+
+---
+
+## 1. Scores (how good is a run?)
+
+| Term | What it means | In this project |
+|---|---|---|
+| **Ground truth** | The true answer you compare against | The robot's exact pose from Gazebo (`/ground_truth`, 50 Hz). Not a sensor: no robot has it in real life, we only use it to drive the route and to score |
+| **Trajectory** | The path of the robot over time: a pose (position + heading) at each moment | Saved per run as `traj_est.tum` (SLAM), `traj_gt.tum` (ground truth), `traj_odom.tum` (wheel odometry) in `results/<config>/<world>/s<seed>/` |
+| **ATE** (absolute trajectory error) | At each moment, the distance between where the robot **thinks** it is and where it **really** is | At every lidar scan (995 over the route) we compare slam_toolbox's position with ground truth. Both paths start at the same point first (*align origin*). Condition 1: **2.05 cm** (RMSE) |
+| **RMSE** (root mean square error) | One number for many errors: square each error, average, take the square root. Like an average, but big errors count more | The headline number for ATE. Next to it in `metrics.json`: **mean** (plain average, 1.88 cm), **median** (middle value) and **max** (worst moment, 3.78 cm) |
+| **RPE** (relative pose error) | How much error builds up over a fixed distance, no matter how much there was before — i.e. **drift** | Measured over every 1 m of the route, reported in cm per metre. Condition 1: **1.18 cm/m** |
+| **Drift** | Error that keeps growing, because each small mistake is added to the next one | Wheel odometry drifts (wheel slip, rounding); SLAM corrects it with the lidar map. Wheel odometry alone: ATE 3.78 cm vs. SLAM 2.05 cm |
+| **Map accuracy** *(planned, 3.5)* | How well the SLAM map matches the real room | SLAM's `map.pgm` compared cell by cell with a ground-truth map generated from `lab_layout.py` |
+| **Ghost obstacles** *(count: 3.5)* | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion. First seen in Condition 2's map (2026-12-03): black cells where the three cylinders moved |
+| **Failure** *(planned, 3.5)* | A run where SLAM loses track (error too large, map broken) | A yes/no flag per run → the *failure rate* per condition. Exact threshold set in Stage 3.5 |
+| **`metrics.json`** | The score file of one run | Written by `Code/evaluation/metrics.py` at the end of `run_condition.sh`: ATE (RMSE, mean, median, max), RPE, number of poses, path length, plus the run's commit, bag checksum and versions |
+| **`results.csv`** | A table with one row per run | `results/results.csv`: condition, config, world, seed, ATE (RMSE, mean, median, max), RPE, poses, odometry ATE, commit, date — rebuilt from every `metrics.json` after each run (`Code/evaluation/collect_results.py`). Easiest way to compare runs; Stage 5's statistics read it |
+| **evo** | Python tool for comparing trajectories | Computes ATE and RPE for us (`~/.venvs/slam-eval`, version 1.38.0) |
+| **TUM format** | A plain-text trajectory file: `time x y z qx qy qz qw` per line | What `pose_recorder.py` writes and evo reads |
+
+## 2. Data (what every run is computed from)
+
+| Term | What it means | In this project |
+|---|---|---|
+| **rosbag (bag)** | A recording of ROS messages with their timestamps, which can be played back later exactly as recorded | Our bags are **MCAP** files compressed with zstd. Stored in `~/bags/`, never in git |
+| **Official bags** | The two recordings every result comes from | `static` and `dynamic`: the same 192 s route, all sensors at once, built-in noise off, recorded **once** on the reference laptop (199.2 s each). GitHub release `bags-v1`, checksums in `Code/pipeline/datasets.yaml`. Why once: [README](../README.md) |
+| **Dev clips** | Short practice recordings | 30 s of each world, release `dev-clips-v1` — for trying things without the full bags |
+| **Replay** | Playing a bag back into ROS as if it were live | `run_condition.sh` → `replay.launch.py`: plays the bag through a configuration's SLAM. **No Gazebo runs during a replay** |
+| **Playback rate** | Speed of the replay compared with the recording | 1× by default (~3.5 min per run); `RATE=0.5` for a slow machine. Same results at 0.5×, 1× and 2× (sync mode) |
+| **Checksum (SHA-256)** | A fingerprint of a file: any change to the file changes it | Proves everyone's bag is byte-for-byte the official one (`fetch_bags.sh`, and again at the start of every run) |
+| **Sim time** | The simulation's own clock (`/clock`), which can run slower or faster than real time | All data is stamped in sim time; during a replay the bag provides the clock (`--clock`, `use_sim_time`) |
+| **Route** | The fixed path the robot drives | Counter-clockwise loop round the lab, 22.5 m at 0.13 m/s, from (1.8, 2.0) back to the start; driven by `route_follower.py` on ground truth (`config/lab_route.yaml`) |
+| **Static / dynamic world** | The two simulated rooms | `lab_static` (10 × 8 m lab, furniture, 17 posters) and `lab_dynamic` (same + 3 obstacles circling at 0.25 m/s) |
+
+## 3. Experiment design
+
+| Term | What it means | In this project |
+|---|---|---|
+| **Configuration (Config A–F)** | Which sensors feed SLAM, and how | A lidar + raw wheel odometry (baseline) · B lidar only (lidar odometry) · C camera only (RTAB-Map) · D lidar + EKF(wheel + IMU) · E camera + EKF(visual odometry + IMU) · F everything (Level 3). Table: IP §1 |
+| **Condition (1–12)** | One configuration in one world | Configs × {static, dynamic}: A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (odd = static). **Condition 1 = Config A on the static bag** (our baseline) |
+| **Seed** | The starting number of a random generator: the same seed always gives the same "random" noise | Seed 0 = the clean bag, no added noise. Seeds 1–10 = ten different, repeatable noise draws (Stage 3.1) |
+| **Noise injection** | Adding realistic sensor errors on purpose | Wheel slip, Gaussian noise, IMU bias added to the bag's data **after** recording, from a seed (Nikhil, 3.1) |
+| **Run** | One condition × one seed | `bash Code/pipeline/run_condition.sh <world> <config> <seed>` → `results/<config>/<world>/s<seed>/` (e.g. `results/A/static/s0/`). 10 conditions × 10 seeds = the 100 runs (Stage 4.2) |
+| **Baseline** | The simplest setup everything else is compared with | Config A (lidar + raw wheel odometry, no fusion) |
+| **Cross-machine check** | Proof that every laptop gets the same numbers from the same input | Stage 4.1: the reference laptop runs a small test 3×, the others once; results must match before the 100 runs are split by seed |
+| **Mean ± std, paired test** *(Stage 5)* | Average and spread over the 10 seeds; a statistical test comparing two configs on the *same* seeds | How we'll say whether fusion really beats the baseline |
+
+## 4. Robot and sensors
+
+| Term | What it means | In this project |
+|---|---|---|
+| **TurtleBot3 Waffle** | A small two-wheeled research robot | Our simulated robot: ROBOTIS's body and meshes, with **our** sensor and Gazebo definitions (`Code/tb3_slam_description/urdf/waffle_slam.urdf.xacro`) |
+| **Lidar** | Spins a laser and measures the distance to whatever each beam hits | `/scan`: 360 beams, 5 Hz, 0.12–3.5 m, mounted 13 cm high (sees only things at that height). Configs A, B, D |
+| **IMU** | Measures turning rate (gyroscope) and acceleration (accelerometer) | `/imu`, 200 Hz, at the robot's centre. Fused by the EKF (D, E) |
+| **RGB-D camera** | A colour camera that also measures depth for every pixel | `/camera/image_raw` + `/camera/depth/image_raw`, 640×480, 15 Hz, at the front, ~10 cm high. Configs C, E (RTAB-Map); the posters give it features to track |
+| **Wheel encoders** | Count how far each wheel turned | Gazebo's DiffDrive turns them into `/odom` (30 Hz) |
+| **Odometry** | Estimating motion by adding up small movements | **Wheel odometry** (`/odom`), **lidar odometry** (matching consecutive scans; rf2o or icp_odometry, Config B, 3.3), **visual odometry** (from camera images, Config E). All drift |
+| **Built-in noise off** | Gazebo's own sensor noise disabled | So the bags are clean and repeatable; our seeded noise injection adds the errors instead |
+
+## 5. SLAM
+
+| Term | What it means | In this project |
+|---|---|---|
+| **SLAM** (simultaneous localization and mapping) | Building a map of an unknown place while working out where you are in it | The core of the project: how much does sensor fusion help it? |
+| **slam_toolbox** | A lidar SLAM package for ROS 2 | Used for Configs A, B, D, F, with the same settings for all (`Code/pipeline/config/slam_toolbox_sync.yaml`, 5 cm map cells) |
+| **Sync mode** | slam_toolbox processes **every** scan, queuing them if it's busy (async mode skips scans when it falls behind) | Why replays give identical results at any speed and on any machine |
+| **Scan matching** | Lining up a new lidar scan with the map/previous scans to see how the robot moved | How slam_toolbox corrects wheel-odometry drift |
+| **Loop closure** | Recognising a place you've already been and fixing the error built up since | Our route is a loop that ends at its start, so slam_toolbox can close it |
+| **RTAB-Map** | A camera-based (RGB-D) SLAM package | Used for Configs C and E (Alyssa, 3.4) |
+| **EKF** (extended Kalman filter) | Combines several noisy sensors into one better estimate, weighting each by how much it's trusted | Nikhil's custom EKF (3.2) fuses wheel odometry + IMU (D) or visual odometry + IMU (E); checked against `robot_localization` |
+| **Occupancy grid map** | A map made of small square cells, each free, occupied or unknown | slam_toolbox's map, saved as `map.pgm` + `map.yaml`. In RViz2: **light grey/white** = seen and empty · **black edges** = solid surfaces the lidar hit · **dark grey** = never seen (outside the walls, and inside solid furniture the beams can't enter) |
+| **TF / frames** | ROS's tree of coordinate frames and the transforms between them | `map → odom → base_footprint → base_link → base_scan / imu_link / camera_link`. Odometry gives `odom → base_footprint`; SLAM adds `map → odom` (its correction) |
+
+## 6. ROS and tools
+
+| Term | What it means | In this project |
+|---|---|---|
+| **ROS 2 Humble** | The robot software framework (version Humble, for Ubuntu 22.04) | Everything runs on it, on every machine |
+| **Node / topic** | A node is one running program; nodes talk by publishing messages on named topics | e.g. slam_toolbox (node) reads `/scan` and `/odom` (topics) and publishes `/map` |
+| **Launch file** | Starts several nodes at once with their settings | `sim.launch.py` (simulation), `record.launch.py` (recording), `replay.launch.py` (replay + SLAM) |
+| **Gazebo Fortress** | The 3D robot simulator (physics + sensors) | Simulates the robot and the lab; renders its sensors on the CPU under WSL2. Connected to ROS by the `ros_gz` bridge |
+| **RViz2** | ROS's viewer: shows maps, scans, paths, robot | Only for watching — it never changes a result. In a replay: map, scan, **true path (green) vs. SLAM path (red)** |
+| **WSL2 / WSLg** | Ubuntu inside Windows / the part that shows Linux windows on the Windows desktop | If Linux windows stop appearing: `wsl --shutdown` |
+| **GitHub Release** | Files attached to a tagged version of a repo, outside git history (up to 2 GB each) | Where the bags live: `bags-v1` (official), `dev-clips-v1` (30 s clips) |
+| **GitHub CLI (`gh`)** | GitHub from the terminal, logged in as you | Downloads the (private) release straight into Ubuntu — `fetch_bags.sh` uses it; also `gh pr list/view/create` for pull requests |
+| **Manifest** | A list of every installed package version | `Code/setup/manifests/`: compared across machines (Stage 0.2, 4.1) |
+| **Package hold** | Tells apt never to update a package | Keeps every machine's ROS + Gazebo versions frozen for the experiment |
+| **Smoke test / clone test** | A quick end-to-end check that everything works / the same on a fresh copy of a branch | `smoke_test.sh` (Gazebo → sensors → SLAM → RViz2); `clone_test.sh` before every merge |

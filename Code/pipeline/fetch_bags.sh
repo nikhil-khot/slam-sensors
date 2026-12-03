@@ -19,7 +19,9 @@ mkdir -p "$OUT" && cd "$OUT"
 if ! { [ -f static.tar ] && [ -f dynamic.tar ] && [ -f SHA256SUMS ]; }; then
   command -v gh >/dev/null || { echo "Install the GitHub CLI first: sudo apt install gh && gh auth login"; exit 1; }
   echo "Downloading release $TAG from $REPO_SLUG ..."
-  gh release download "$TAG" -R "$REPO_SLUG" --clobber
+  rm -f static.tar dynamic.tar SHA256SUMS env_manifest.txt   # leftovers of an interrupted download
+  # No --clobber: Ubuntu 22.04's own gh (2.4.0, `sudo apt install gh`) doesn't have it.
+  gh release download "$TAG" -R "$REPO_SLUG"
 fi
 for w in static dynamic; do
   [ -d "$w" ] || { echo "Unpacking $w.tar"; tar -xf "$w.tar"; }
