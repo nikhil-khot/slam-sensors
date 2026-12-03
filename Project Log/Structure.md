@@ -19,7 +19,7 @@
 EECE5550/
 ├── README.md                          Project overview, quick start, and the two-official-rosbags plan (why record once)
 ├── SETUP.md                           One-page setup for new teammates: Ubuntu -> GitHub login -> clone + install -> check -> manifest
-├── .gitignore                         Keeps colcon build/ install/ log/ and rosbags (*.mcap, *.db3) out of git
+├── .gitignore                         Keeps colcon build/ install/ log/, rosbags (*.mcap, *.db3) and run logs out of git
 ├── .gitattributes                     Unix line endings for every file, even when edited/committed from Windows
 ├── .github/CODEOWNERS                 mic0430 owns the whole repo: every pull request requests mic0430's review
 ├── Code/                              ALL project code
@@ -39,14 +39,14 @@ EECE5550/
 │   │   ├── record_official.sh         Records the two official bags once (reference laptop), checksums, release files
 │   │   ├── fetch_bags.sh              Everyone: download GitHub release bags-v1 -> ~/bags/official, verify SHA-256
 │   │   ├── datasets.yaml              The official bags: commit, release, SHA-256, size, duration (written by record_official.sh)
-│   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in ~/results/
+│   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in results/
 │   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM: robot model + odometry TF + slam_toolbox + recorder
 │   │   ├── wait_for_subscribers.py    Used by the replay: the bag starts only once SLAM and the recorder are listening
-│   │   ├── config/                    slam_toolbox_sync.yaml (same settings for A/B/D/F), replay.rviz (map + true vs. SLAM path)
-│   │   └── docs/replay_rviz.png       Screenshot of the Condition 1 replay in RViz2 (shown in the README)
+│   │   └── config/                    slam_toolbox_sync.yaml (same settings for A/B/D/F), replay.rviz (map + true vs. SLAM path)
 │   ├── evaluation/                    Scoring (Implementation Proposal 4.5)
 │   │   ├── pose_recorder.py           During a replay: traj_est.tum (SLAM pose at every scan), traj_gt.tum, traj_odom.tum
 │   │   ├── metrics.py                 ATE + RPE with evo -> metrics.json
+│   │   ├── collect_results.py         All runs' metrics.json -> results/results.csv (one row per run; after every run)
 │   │   └── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
 │   ├── tb3_slam_description/          ROS package: our TurtleBot3 Waffle (no Gazebo build dependencies)
 │   │   ├── package.xml, CMakeLists.txt
@@ -77,6 +77,10 @@ EECE5550/
 │   ├── Terms.md                       Glossary: ATE, RMSE, RPE, bag, seed, sync mode, ... — what each means in this project
 │   ├── Questions.md                   What we're trying to find out: proposal questions, upcoming design questions, observations
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners
+├── results/                           Run results (made by run_condition.sh), one folder per run:
+│   ├── results.csv                    One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, commit)
+│   └── <config>/<world>/s<seed>/      e.g. A/static/s0 = Condition 1: metrics.json, run_info.yaml, map.pgm/.yaml,
+│                                        traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN). replay.log stays local
 └── Deliverables/
     └── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
 ```
@@ -100,10 +104,9 @@ ROS packages go under `Code/`. Because the repo sits at `~/eece5550_ws/src/EECE5
 │                                        TURTLEBOT3_MODEL=waffle, NVIDIA GPU if present, adds the venv's bin/ to the END of PATH
 ├── .bashrc.bak.eece5550               Backup of ~/.bashrc made by the setup script
 ├── .evo/settings.json                 evo settings (created on first run)
-├── bags/                             Rosbags — never in git
-│   ├── official/static, dynamic/      The two official bags (from GitHub release bags-v1) + SHA256SUMS, env_manifest.txt
-│   └── dev/                           30 s dev clips (Stage 1.3; GitHub release dev-clips-v1)
-└── results/<world>_<config>_s<seed>/  One folder per run: trajectories, map, run_info.yaml, metrics.json, plot.png — never in git
+└── bags/                             Rosbags — never in git
+    ├── official/static, dynamic/      The two official bags (from GitHub release bags-v1) + SHA256SUMS, env_manifest.txt
+    └── dev/                           30 s dev clips (Stage 1.3; GitHub release dev-clips-v1)
 
 /opt/ros/humble/                       ROS 2 Humble + apt-installed ROS packages (ros_gz, slam_toolbox, ...) — don't edit
 /opt/ros/humble/share/turtlebot3_description/meshes/   TurtleBot3 3D meshes our Waffle reuses

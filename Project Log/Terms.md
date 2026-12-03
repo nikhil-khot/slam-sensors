@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
 ---
 
@@ -13,15 +13,16 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | Term | What it means | In this project |
 |---|---|---|
 | **Ground truth** | The true answer you compare against | The robot's exact pose from Gazebo (`/ground_truth`, 50 Hz). Not a sensor: no robot has it in real life, we only use it to drive the route and to score |
-| **Trajectory** | The path of the robot over time: a pose (position + heading) at each moment | Saved per run as `traj_est.tum` (SLAM), `traj_gt.tum` (ground truth), `traj_odom.tum` (wheel odometry) in `~/results/<run>/` |
+| **Trajectory** | The path of the robot over time: a pose (position + heading) at each moment | Saved per run as `traj_est.tum` (SLAM), `traj_gt.tum` (ground truth), `traj_odom.tum` (wheel odometry) in `results/<config>/<world>/s<seed>/` |
 | **ATE** (absolute trajectory error) | At each moment, the distance between where the robot **thinks** it is and where it **really** is | At every lidar scan (995 over the route) we compare slam_toolbox's position with ground truth. Both paths start at the same point first (*align origin*). Condition 1: **2.05 cm** (RMSE) |
 | **RMSE** (root mean square error) | One number for many errors: square each error, average, take the square root. Like an average, but big errors count more | The headline number for ATE. Next to it in `metrics.json`: **mean** (plain average, 1.88 cm), **median** (middle value) and **max** (worst moment, 3.78 cm) |
 | **RPE** (relative pose error) | How much error builds up over a fixed distance, no matter how much there was before — i.e. **drift** | Measured over every 1 m of the route, reported in cm per metre. Condition 1: **1.18 cm/m** |
 | **Drift** | Error that keeps growing, because each small mistake is added to the next one | Wheel odometry drifts (wheel slip, rounding); SLAM corrects it with the lidar map. Wheel odometry alone: ATE 3.78 cm vs. SLAM 2.05 cm |
 | **Map accuracy** *(planned, 3.5)* | How well the SLAM map matches the real room | SLAM's `map.pgm` compared cell by cell with a ground-truth map generated from `lab_layout.py` |
-| **Ghost obstacles** *(planned, 3.5)* | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion |
+| **Ghost obstacles** *(count: 3.5)* | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion. First seen in Condition 2's map (2026-12-03): black cells where the three cylinders moved |
 | **Failure** *(planned, 3.5)* | A run where SLAM loses track (error too large, map broken) | A yes/no flag per run → the *failure rate* per condition. Exact threshold set in Stage 3.5 |
 | **`metrics.json`** | The score file of one run | Written by `Code/evaluation/metrics.py` at the end of `run_condition.sh`: ATE (RMSE, mean, median, max), RPE, number of poses, path length, plus the run's commit, bag checksum and versions |
+| **`results.csv`** | A table with one row per run | `results/results.csv`: condition, config, world, seed, ATE (RMSE, mean, median, max), RPE, poses, odometry ATE, commit, date — rebuilt from every `metrics.json` after each run (`Code/evaluation/collect_results.py`). Easiest way to compare runs; Stage 5's statistics read it |
 | **evo** | Python tool for comparing trajectories | Computes ATE and RPE for us (`~/.venvs/slam-eval`, version 1.38.0) |
 | **TUM format** | A plain-text trajectory file: `time x y z qx qy qz qw` per line | What `pose_recorder.py` writes and evo reads |
 
@@ -47,7 +48,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Condition (1–12)** | One configuration in one world | Configs × {static, dynamic}: A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (odd = static). **Condition 1 = Config A on the static bag** (our baseline) |
 | **Seed** | The starting number of a random generator: the same seed always gives the same "random" noise | Seed 0 = the clean bag, no added noise. Seeds 1–10 = ten different, repeatable noise draws (Stage 3.1) |
 | **Noise injection** | Adding realistic sensor errors on purpose | Wheel slip, Gaussian noise, IMU bias added to the bag's data **after** recording, from a seed (Nikhil, 3.1) |
-| **Run** | One condition × one seed | `bash Code/pipeline/run_condition.sh <world> <config> <seed>` → `~/results/<world>_<config>_s<seed>/`. 10 conditions × 10 seeds = the 100 runs (Stage 4.2) |
+| **Run** | One condition × one seed | `bash Code/pipeline/run_condition.sh <world> <config> <seed>` → `results/<config>/<world>/s<seed>/` (e.g. `results/A/static/s0/`). 10 conditions × 10 seeds = the 100 runs (Stage 4.2) |
 | **Baseline** | The simplest setup everything else is compared with | Config A (lidar + raw wheel odometry, no fusion) |
 | **Cross-machine check** | Proof that every laptop gets the same numbers from the same input | Stage 4.1: the reference laptop runs a small test 3×, the others once; results must match before the 100 runs are split by seed |
 | **Mean ± std, paired test** *(Stage 5)* | Average and spread over the 10 seeds; a statistical test comparing two configs on the *same* seeds | How we'll say whether fusion really beats the baseline |

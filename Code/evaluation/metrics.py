@@ -40,7 +40,7 @@ def ate_rpe(gt_file, est_file, with_rpe=True):
 
 def main(run):
     run = Path(run).expanduser()
-    result = {'run': run.name}
+    result = {'run': '/'.join(run.parts[-3:])}   # <config>/<world>/s<seed>, e.g. A/static/s0
     info = run / 'run_info.yaml'
     if info.exists():
         import yaml

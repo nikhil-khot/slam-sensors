@@ -1,6 +1,6 @@
 """Replay one official bag through one configuration's SLAM (pipeline steps 2-4, Implementation Proposal 4).
 
-  ros2 launch Code/pipeline/launch/replay.launch.py bag:=$HOME/bags/official/static out:=$HOME/results/static_A_s0
+  ros2 launch Code/pipeline/launch/replay.launch.py bag:=$HOME/bags/official/static out:=$HOME/results/A/static/s0
 
 Usually started by Code/pipeline/run_condition.sh. Runs, on the bag's clock:
   robot_state_publisher (our Waffle, for the static sensor transforms)
@@ -100,7 +100,7 @@ def setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('bag', description='Bag folder, e.g. ~/bags/official/static'),
-        DeclareLaunchArgument('out', description='Run folder for trajectories + map, e.g. ~/results/static_A_s0'),
+        DeclareLaunchArgument('out', description='Run folder for trajectories + map, e.g. ~/results/A/static/s0'),
         DeclareLaunchArgument('config', default_value='A', description='Configuration (A implemented)'),
         DeclareLaunchArgument('rate', default_value='1.0', description='Playback speed (1 = real time; 0.5 for slow machines)'),
         DeclareLaunchArgument('rviz', default_value='false', description='Show RViz2 (stays open until you close it)'),
