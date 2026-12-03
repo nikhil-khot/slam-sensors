@@ -79,6 +79,7 @@ below and `Code/setup/README.md` step 3). The sensor notes (Stage 0.3) are writt
 | [`Project Log/Structure.md`](Project%20Log/Structure.md) | What every folder and file is for |
 | [`Project Log/Terms.md`](Project%20Log/Terms.md) | Glossary: ATE, RMSE, RPE, bags, seeds, configs, SLAM terms — and what each means in this project |
 | [`Project Log/Questions.md`](Project%20Log/Questions.md) | What we're trying to find out: the proposal's questions, upcoming design questions, things we noticed |
+| [`results/`](results/) | Run results: [`results.csv`](results/results.csv) = one row per run (compare runs here), plus one folder per config / world / seed, e.g. `results/A/static/s0/`: `metrics.json` (ATE, RPE), map, true / SLAM / odometry paths, RViz2 screenshot. Seed 0 (clean bag) now; seeds 1–10 in Stage 4 |
 | [`Deliverables/`](Deliverables/) | Proposal (later: report, slides) |
 
 ## The official dataset: two rosbags, recorded once
@@ -133,15 +134,20 @@ official bag ──> seeded noise injection ──> EKF (Configs D/E/F) ──> 
 ```
 
 One run = one command, e.g. Condition 1 (Config A, static world): `RVIZ=true bash Code/pipeline/run_condition.sh static A 0`
-(~3.5 min; no Gazebo — the bag is played back). This is what RViz2 shows when the bag ends:
+(~3.5 min; no Gazebo — the bag is played back). Everything the run produces goes to [`results/`](results/)`A/static/s0/`
+(scores in `metrics.json`, the map, the three paths, and the RViz2 screenshot `rviz.png`). This is what RViz2 shows when the
+bag ends:
 
-![Condition 1 replay in RViz2: slam_toolbox's map of the lab with the true and estimated paths](Code/pipeline/docs/replay_rviz.png)
+![Condition 1 replay in RViz2: slam_toolbox's map of the lab with the true and estimated paths](results/A/static/s0/rviz.png)
 
 - **The map** is built by slam_toolbox from the lidar alone: **light grey** = seen and empty, **black edges** = walls and
   furniture the lidar hit, **dark grey** = never seen (outside the room, inside solid furniture, and small gaps beside the
   route — see [`Questions.md`](Project%20Log/Questions.md) O1). Orange dots = the last lidar scan.
 - **Green** = the true path (ground truth), **red** = where SLAM thought the robot was. They overlap almost everywhere:
   the SLAM estimate stays within 3.8 cm of the truth (**ATE 2.05 cm**; wheel odometry alone: 3.78 cm).
+- **Dynamic world** (Condition 2, `run_condition.sh dynamic A 0`): [`results/A/dynamic/s0/rviz.png`](results/A/dynamic/s0/rviz.png)
+  — the moving obstacles leave **ghost obstacles** (black scribbles) in the map; ATE 2.87 cm. All runs side by side:
+  [`results/results.csv`](results/results.csv).
 - Words like ATE and RMSE: [`Terms.md`](Project%20Log/Terms.md).
 
 ### Why benchmark the machines before splitting the work?

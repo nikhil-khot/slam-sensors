@@ -8,6 +8,9 @@ log/
 *.db3
 bags/
 
+# Run logs contain local paths -- the rest of each results/ run folder is shared
+results/**/replay.log
+
 # Python
 __pycache__/
 *.pyc
