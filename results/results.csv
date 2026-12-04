@@ -1,3 +1,3 @@
 condition,config,world,seed,slam_ate_rmse_cm,slam_ate_mean_cm,slam_ate_median_cm,slam_ate_max_cm,slam_rpe_rmse_cm_per_m,slam_rpe_mean_cm_per_m,slam_poses,path_length_m,odom_ate_rmse_cm,odom_ate_max_cm,commit,date,machine
 1,A,static,0,2.054,1.880,1.918,3.779,1.176,0.696,995,22.46,3.778,7.561,febe836,2026-12-03T14:17:16-05:00,x86_64 283b58f3
-2,A,dynamic,0,2.872,2.462,2.472,9.139,1.405,1.054,994,22.46,3.776,7.559,febe836 (uncommitted changes in Code/),2026-12-03T15:15:57-05:00,x86_64 283b58f3
+2,A,dynamic,0,2.872,2.462,2.472,9.139,1.405,1.054,994,22.46,3.776,7.559,f3da0e2,2026-12-04T16:23:16-05:00,x86_64 283b58f3
