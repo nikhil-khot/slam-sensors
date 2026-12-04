@@ -1,0 +1,8 @@
+world: static
+config: E
+seed: 0
+date: '2026-12-03T18:53:38-05:00'
+commit: f3da0e2 (uncommitted changes in Code/)
+bag_sha256: 7e4bece4c61aaf418c01288945a113610b5f891fb80d6ae1d2559b7e132fceed
+machine: x86_64 8769509f   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}
