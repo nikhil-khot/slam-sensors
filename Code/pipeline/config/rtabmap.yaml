@@ -1,0 +1,20 @@
+# RTAB-Map, the SAME settings for configs C and E (Implementation Proposal 4.4). Frozen once Stage 4 starts.
+# Node names must match replay.launch.py (rgbd_odometry, rtabmap).
+rgbd_odometry:
+  ros__parameters:
+    Reg/Force3DoF: "true"        # planar robot: x, y, yaw only
+    Odom/Strategy: "0"           # 0 = frame-to-map
+    Odom/ResetCountdown: "0"     # never silently reset (a reset would jump the trajectory)
+    Vis/MinInliers: "15"         # raise if it drifts, lower if it gets lost
+rtabmap:
+  ros__parameters:
+    Reg/Force3DoF: "true"
+    Grid/FromDepth: "true"       # 2D occupancy grid from the depth image (no lidar)
+    Grid/3D: "false"
+    Grid/CellSize: "0.05"        # same resolution as slam_toolbox (0.05 m)
+    Grid/RayTracing: "true"
+    Grid/RangeMax: "4.0"
+    Grid/NormalsSegmentation: "false"
+    Grid/MaxGroundHeight: "0.05"
+    Grid/MaxObstacleHeight: "1.0"
+    Mem/IncrementalMemory: "true"
