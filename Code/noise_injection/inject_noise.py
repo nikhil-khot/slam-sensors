@@ -2,7 +2,7 @@
 """Make a noisy copy of an official bag (Stage 3.1, Implementation Proposal 4.1).
 
   ~/.venvs/slam-eval/bin/python Code/noise_injection/inject_noise.py static 1     # -> ~/bags/noisy/static_s1/
-  ... inject_noise.py dynamic 3 --no-camera     # lidar configs only (A, B, D): no camera topics, ~30x smaller
+  ... inject_noise.py dynamic 3 --no-camera     # lidar configs only (A, B, D): no camera topics, ~20 MB instead of 1.5 GB
   ... inject_noise.py static 1 --scale 2         # every noise magnitude x2 (sweep, Stage 6.4) -> static_s1_x2
 
 Reads ~/bags/official/<world> (SHA-256 checked against SHA256SUMS), adds the noise in noise_model.py and writes a
