@@ -25,6 +25,19 @@ ros2 launch Code/slam_ekf/tools/compare.launch.py bag:=<bag> out:=<folder> filte
 | `tools/run_offline.py` | Bag → `traj_ekf.tum`, `traj_odom.tum`, `traj_gt.tum`, `ekf_metrics.json` |
 | `tools/compare.launch.py`, `compare.py`, `cov_relay.py`, `record_odom.py`, `config/robot_localization.yaml` | Comparison with `robot_localization` |
 
+## Config D (Conditions 7 + 8)
+
+Config D = Config A with this EKF in place of `odom_to_tf`: `replay.launch.py config:=D` plays `/scan /odom /imu
+/ground_truth`, starts `ekf_node` (publishing `odom → base_footprint`) and points the recorder's `traj_odom.tum` at
+`/odometry/ekf` — the odometry slam_toolbox is given. slam_toolbox settings are unchanged.
+
+```bash
+bash Code/pipeline/run_condition.sh static D 0     # Condition 7
+bash Code/pipeline/run_condition.sh dynamic D 0    # Condition 8
+```
+
+Two runs of the same condition give byte-identical trajectories and maps.
+
 ## Interface (for Config D / E)
 
 - Subscribes to an odometry topic (`odom_topic`, default `/odom`; Config E: visual odometry) and `imu_topic`

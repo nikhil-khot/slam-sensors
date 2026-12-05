@@ -12,7 +12,8 @@ The bag (/odom, /imu, /tf_static) starts only once the filter and the recorder a
 import os
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteProcess, OpaqueFunction, RegisterEventHandler, TimerAction
+from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess, OpaqueFunction, RegisterEventHandler,
+                            TimerAction)
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration
@@ -27,7 +28,6 @@ def setup(context):
     arg = lambda n: LaunchConfiguration(n).perform(context)
     bag, out, which = os.path.expanduser(arg('bag')), os.path.expanduser(arg('out')), arg('filter')
     os.makedirs(out, exist_ok=True)
-    sim = {'use_sim_time': True}
     if which == 'slam_ekf':
         topic, tum = '/odometry/ekf', 'traj_node.tum'
         nodes = [Node(package='slam_ekf', executable='ekf_node', name='slam_ekf', output='log',
