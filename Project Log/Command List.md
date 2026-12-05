@@ -82,6 +82,7 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 | `ign topic -e -n 1 -t /stats` | One message of simulation stats; `real_time_factor` 1.0 = real time |
 | `pkill -f "ign gazebo"` | Kill a stuck or leftover Gazebo |
 | `~/.venvs/slam-eval/bin/python Code/tb3_slam_sim/tools/lab_layout.py` | (from the repo folder) Check the lab layout's route clearances, redraw `Code/tb3_slam_sim/docs/lab_floor_plan.png` check the moving obstacles' clearances, and regenerate `worlds/lab_static.sdf`, `worlds/lab_dynamic.sdf`, the poster images (`worlds/textures/`) and the route (`config/lab_route.yaml`); then rebuild |
+| `source /opt/ros/humble/setup.bash && ~/.venvs/slam-eval/bin/python Code/tb3_slam_description/tools/sensor_layout.py` | (from the repo folder) Redraw `Project Log/Robot Sensors.png` from the robot model: sensor positions, topics, rates, which config uses which sensor, TF tree. Run it again after changing a sensor in the xacro |
 
 ## 5. SLAM 🐧
 
@@ -126,6 +127,10 @@ Keep bags in `~/bags` (Linux side), **not** on OneDrive — they get large.
 | `bash Code/pipeline/fetch_bags.sh` | **Get the official bags** (everyone): downloads GitHub release `bags-v1` into `~/bags/official/`, unpacks, verifies SHA-256. Needs `gh` (below) |
 | `sudo apt install gh` · `gh auth login` | Once, in Ubuntu: GitHub's command-line tool, used by `fetch_bags.sh` (GitHub.com → HTTPS → web browser) |
 | `cd ~/bags/official && sha256sum -c SHA256SUMS` | Check the bags are exactly the official ones (every line `OK`) — before any run |
+| `~/.venvs/slam-eval/bin/python Code/noise_injection/inject_noise.py static 1` | **Noisy bag** (Stage 3.1): official static bag + seed 1 → `~/bags/noisy/static_s1/` with `noise.yaml` (~1.5 min, 1.5 GB). Same seed → byte-identical bag on every machine. Seeds start at 1 (seed 0 = the official bag); an existing folder is never overwritten |
+| `~/.venvs/slam-eval/bin/python Code/noise_injection/inject_noise.py dynamic 1 --no-camera` | Same without the camera topics (~20 MB, ~10 s) — enough for the lidar configs A, B, D → `~/bags/noisy/dynamic_s1_nocam/` *(tested on the Mac VM)* |
+| `~/.venvs/slam-eval/bin/python Code/noise_injection/check_noise.py ~/bags/noisy/static_s1` | Measured noise of a noisy bag vs. the model *(tested on the Mac VM)* |
+| `bash Code/noise_injection/repeat_test.sh` | Makes the same seed twice and compares the SHA-256 (must be identical) *(tested on the Mac VM)* |
 | `ros2 bag record -s mcap -o run01 /scan /imu /odom /joint_states /ground_truth /camera/image_raw /camera/camera_info /camera/depth/image_raw /camera/depth/camera_info /tf_static /robot_description /clock /cmd_vel` | Record the official topic set as MCAP. **Ctrl+C to stop** |
 | `ros2 bag record -s mcap -a -o run01` | Record **all** topics (big — avoid with the camera on) |
 | `ros2 bag info run01` | Duration, message counts, topics |
@@ -142,6 +147,7 @@ Keep bags in `~/bags` (Linux side), **not** on OneDrive — they get large.
 | `rosdep install --from-paths src --ignore-src -y` | Install system dependencies of packages in `src/` |
 | `cd src && ros2 pkg create --build-type ament_python <pkg>` | New Python ROS package |
 | `rm -rf build install log` | Clean build (run in `~/eece5550_ws`) |
+| `python3 -m pytest Code/noise_injection -q` · `python3 -m pytest Code/slam_ekf/test -q` | Unit tests of the noise model (11) and the EKF (8) — run from the repo folder. If `pytest` is missing: `sudo apt install python3-pytest` |
 
 ## 10. Evaluation — evo (ATE / RPE) 🐧
 
@@ -154,10 +160,13 @@ evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is alway
 | `RVIZ=true bash Code/pipeline/run_condition.sh static A 0` | Same, watching it in RViz2: SLAM map, scan, **true path (green) vs. estimated path (red)**. Map: light grey = seen and empty, black edges = solid surfaces the lidar hit, dark grey = never seen. When the bag ends the terminal says *close RViz2 to score the run*: RViz2 **stays open until you close it** (time for a screenshot; close without saving), then the run is scored. Closing RViz2 earlier doesn't stop the run |
 | `RERUN=1 RVIZ=true bash Code/pipeline/run_condition.sh static A 0` | Redo a run that's already done (here: watch Condition 1 again) |
 | `RVIZ=true bash Code/pipeline/run_condition.sh dynamic A 0` | **Condition 2** (Config A, dynamic world): same, on the bag with the 3 moving obstacles → `results/A/dynamic/s0/`. Save your RViz2 screenshot there as `rviz.png` |
+| `bash Code/pipeline/run_condition.sh static D 0` · `... dynamic D 0` | **Conditions 7 + 8** (Config D: lidar + our EKF of wheel odometry and IMU) → `results/D/<world>/s0/`; `traj_odom.tum` = the EKF's output. Same options (`RVIZ`, `RERUN`, `RATE`) |
+| `bash Code/pipeline/run_condition.sh static C 0` · `... static E 0` | **Conditions 5 / 9** (Config C: camera only, RTAB-Map; Config E: camera + IMU) → `results/C/...`, `results/E/...`; `dynamic` = Conditions 6 / 10 *(planned: first runs with the settings fix to do)* |
 | `RATE=0.5 bash Code/pipeline/run_condition.sh static A 0` | Half-speed playback (~7 min) for slow machines. Sync mode gives the same result at 0.5×, 1× and 2× |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/plot_run.py results/A/static/s0` | Picture of a run → `plot.png`: map + true / SLAM / odometry paths, and position error over time |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/metrics.py results/A/static/s0` | Re-score a run → `metrics.json` (run by `run_condition.sh`) |
 | `python3 Code/evaluation/collect_results.py` | Rebuild `results/results.csv` from every run's `metrics.json` (one row per run: condition, config, world, seed, ATE, RPE, odometry ATE, commit). `run_condition.sh` does it after each run; run it by hand after moving/deleting a run folder, or if two branches both changed the CSV |
+| `~/.venvs/slam-eval/bin/python Code/slam_ekf/tools/run_offline.py ~/bags/noisy/static_s1_nocam ~/ekf/static_s1` | The EKF alone over a bag, offline → `traj_ekf.tum` + its ATE/RPE vs. raw `/odom` (no SLAM, a few seconds) *(tested on the Mac VM)* |
 | `evo_traj bag2 run01 /odom /ground_truth --plot` | Plot trajectories from a bag (window opens via WSLg) |
 | `evo_ape bag2 run01 /ground_truth /odom -va --plot` | **ATE**: `-a` aligns trajectories, `-v` prints stats (rmse, mean, max...) |
 | `evo_rpe bag2 run01 /ground_truth /odom -va --delta 1 --delta_unit m` | **RPE** (drift) per 1 m travelled |

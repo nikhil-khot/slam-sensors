@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-05
 
 ---
 
@@ -48,6 +48,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Condition (1–12)** | One configuration in one world | Configs × {static, dynamic}: A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (odd = static). **Condition 1 = Config A on the static bag** (our baseline) |
 | **Seed** | The starting number of a random generator: the same seed always gives the same "random" noise | Seed 0 = the clean bag, no added noise. Seeds 1–10 = ten different, repeatable noise draws (Stage 3.1) |
 | **Noise injection** | Adding realistic sensor errors on purpose | Wheel slip, Gaussian noise, IMU bias added to the bag's data **after** recording, from a seed (Nikhil, 3.1) |
+| **Noisy bag** | A copy of a recording with sensor errors added | `~/bags/noisy/<world>_s<seed>/` from `inject_noise.py` (3.1), with `noise.yaml` listing every value drawn; `_nocam` = without camera topics (lidar configs) |
 | **Run** | One condition × one seed | `bash Code/pipeline/run_condition.sh <world> <config> <seed>` → `results/<config>/<world>/s<seed>/` (e.g. `results/A/static/s0/`). 10 conditions × 10 seeds = the 100 runs (Stage 4.2) |
 | **Baseline** | The simplest setup everything else is compared with | Config A (lidar + raw wheel odometry, no fusion) |
 | **Cross-machine check** | Proof that every laptop gets the same numbers from the same input | Stage 4.1: the reference laptop runs a small test 3×, the others once; results must match before the 100 runs are split by seed |
@@ -60,9 +61,10 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **TurtleBot3 Waffle** | A small two-wheeled research robot | Our simulated robot: ROBOTIS's body and meshes, with **our** sensor and Gazebo definitions (`Code/tb3_slam_description/urdf/waffle_slam.urdf.xacro`) |
 | **Lidar** | Spins a laser and measures the distance to whatever each beam hits | `/scan`: 360 beams, 5 Hz, 0.12–3.5 m, mounted 13 cm high (sees only things at that height). Configs A, B, D |
 | **IMU** | Measures turning rate (gyroscope) and acceleration (accelerometer) | `/imu`, 200 Hz, at the robot's centre. Fused by the EKF (D, E) |
+| **Gyro bias** | A gyroscope's constant offset: it reports turning even when standing still, so the heading drifts | Drawn per seed in the noisy bags (3.1); our EKF estimates it as part of its state, `robot_localization` can't |
 | **RGB-D camera** | A colour camera that also measures depth for every pixel | `/camera/image_raw` + `/camera/depth/image_raw`, 640×480, 15 Hz, at the front, ~10 cm high. Configs C, E (RTAB-Map); the posters give it features to track |
 | **Wheel encoders** | Count how far each wheel turned | Gazebo's DiffDrive turns them into `/odom` (30 Hz) |
-| **Odometry** | Estimating motion by adding up small movements | **Wheel odometry** (`/odom`), **lidar odometry** (matching consecutive scans; rf2o or icp_odometry, Config B, 3.3), **visual odometry** (from camera images, Config E). All drift |
+| **Odometry** | Estimating motion by adding up small movements | **Wheel odometry** (`/odom`), **lidar odometry** (matching consecutive scans; rf2o or icp_odometry, Config B, 3.3), **visual odometry** (from camera images: RTAB-Map's `rgbd_odometry`, Configs C and E). All drift |
 | **Built-in noise off** | Gazebo's own sensor noise disabled | So the bags are clean and repeatable; our seeded noise injection adds the errors instead |
 
 ## 5. SLAM
@@ -76,6 +78,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Loop closure** | Recognising a place you've already been and fixing the error built up since | Our route is a loop that ends at its start, so slam_toolbox can close it |
 | **RTAB-Map** | A camera-based (RGB-D) SLAM package | Used for Configs C and E (Alyssa, 3.4) |
 | **EKF** (extended Kalman filter) | Combines several noisy sensors into one better estimate, weighting each by how much it's trusted | Nikhil's custom EKF (3.2) fuses wheel odometry + IMU (D) or visual odometry + IMU (E); checked against `robot_localization` |
+| **`robot_localization`** | The standard ROS 2 package of Kalman filters for robot odometry | Reference for checking our EKF (3.2); Config E's stand-in EKF for now |
 | **Occupancy grid map** | A map made of small square cells, each free, occupied or unknown | slam_toolbox's map, saved as `map.pgm` + `map.yaml`. In RViz2: **light grey/white** = seen and empty · **black edges** = solid surfaces the lidar hit · **dark grey** = never seen (outside the walls, and inside solid furniture the beams can't enter) |
 | **TF / frames** | ROS's tree of coordinate frames and the transforms between them | `map → odom → base_footprint → base_link → base_scan / imu_link / camera_link`. Odometry gives `odom → base_footprint`; SLAM adds `map → odom` (its correction) |
 
@@ -86,6 +89,8 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **ROS 2 Humble** | The robot software framework (version Humble, for Ubuntu 22.04) | Everything runs on it, on every machine |
 | **Node / topic** | A node is one running program; nodes talk by publishing messages on named topics | e.g. slam_toolbox (node) reads `/scan` and `/odom` (topics) and publishes `/map` |
 | **Launch file** | Starts several nodes at once with their settings | `sim.launch.py` (simulation), `record.launch.py` (recording), `replay.launch.py` (replay + SLAM) |
+| **Parameter file (YAML)** | A node's settings in a text file, listed under the node's name | `Code/pipeline/config/*.yaml`. The name must match the node's full name including its namespace (`/**/name` matches any namespace) — otherwise ROS ignores the settings without any warning |
+| **Unit test (`pytest`)** | A small automatic check of one piece of code | `python3 -m pytest Code/noise_injection -q` and `Code/slam_ekf/test` (3.1, 3.2) |
 | **Gazebo Fortress** | The 3D robot simulator (physics + sensors) | Simulates the robot and the lab; renders its sensors on the CPU under WSL2. Connected to ROS by the `ros_gz` bridge |
 | **RViz2** | ROS's viewer: shows maps, scans, paths, robot | Only for watching — it never changes a result. In a replay: map, scan, **true path (green) vs. SLAM path (red)** |
 | **WSL2 / WSLg** | Ubuntu inside Windows / the part that shows Linux windows on the Windows desktop | If Linux windows stop appearing: `wsl --shutdown` |

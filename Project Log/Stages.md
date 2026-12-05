@@ -7,12 +7,12 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-03):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
+> **Where we are (2026-12-05):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
 > `bags-v1` (`bash Code/pipeline/fetch_bags.sh`); one command per run (`bash Code/pipeline/run_condition.sh static A 0`).
-> Config A: Condition 1 (static) SLAM ATE 2.05 cm, Condition 2 (dynamic) 2.87 cm — every result in [`results/`](../results/)
-> ([`results.csv`](../results/results.csv): one row per run). **Now: Stage 3**, everyone in parallel from the official bags —
-> issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9) Nikhil: noise (3.1) + EKF (3.2) + Config D · issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10) Alyssa: RTAB-Map (3.4), Configs C + E ·
-> Michael: lidar odometry (3.3, Config B) + full evaluation (3.5). Task-by-task status: [`Progress.md`](Progress.md).
+> **Stage 3:** noise injection (3.1) ✅ and the custom EKF (3.2) ✅ — Config D runs Conditions 7 + 8; RTAB-Map Configs C + E
+> merged (3.4 🟡, full runs next); Michael: lidar odometry (3.3, Config B) + full evaluation (3.5). Config A: Condition 1
+> 2.05 cm, Condition 2 2.87 cm; Config D: 2.92 / 4.80 cm — every result in [`results/`](../results/)
+> ([`results.csv`](../results/results.csv): one row per run). Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview
 
