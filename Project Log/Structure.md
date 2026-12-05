@@ -33,24 +33,42 @@ EECE5550/
 │   │   │                                --manifest [FILE]  writes installed versions to a file
 │   │   ├── smoke_test.sh              End-to-end PASS/FAIL test: Gazebo -> sensors -> lidar sanity -> drive -> slam_toolbox map -> RViz2
 │   │   ├── clone_test.sh              Before merging: fresh clone of a branch inside Ubuntu -> scripts executable -> build -> smoke test
-│   │   └── manifests/
-│   │       └── reference_env.txt      Versions on the reference machine; add yours and diff
+│   │   └── manifests/                 Installed versions per machine (`--manifest`); diff against the reference
+│   │       ├── reference_env.txt      Reference laptop (Michael)
+│   │       ├── eece5550_env_alyssawu.txt  Alyssa (Windows/WSL2)
+│   │       └── eece5550_env_nkhot23.txt   Nikhil (Mac, Ubuntu ARM64 VM)
 │   ├── pipeline/                      Official data (Stage 1.4) and one-command runs (Stage 2+)
 │   │   ├── record_official.sh         Records the two official bags once (reference laptop), checksums, release files
 │   │   ├── fetch_bags.sh              Everyone: download GitHub release bags-v1 -> ~/bags/official, verify SHA-256
 │   │   ├── datasets.yaml              The official bags: commit, release, SHA-256, size, duration (written by record_official.sh)
 │   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in results/
-│   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM: robot model + odometry TF + slam_toolbox + recorder
+│   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM (A, C, D, E): robot model + odometry + SLAM + recorder
 │   │   ├── wait_for_subscribers.py    Used by the replay: the bag starts only once SLAM and the recorder are listening
-│   │   └── config/                    slam_toolbox_sync.yaml (same settings for A/B/D/F), replay.rviz (map + true vs. SLAM path)
+│   │   └── config/                    slam_toolbox_sync.yaml (A/B/D/F), rtabmap.yaml (C/E), ekf_standin.yaml (E, robot_localization),
+│   │                                  replay.rviz (map + true vs. SLAM path)
 │   ├── evaluation/                    Scoring (Implementation Proposal 4.5)
 │   │   ├── pose_recorder.py           During a replay: traj_est.tum (SLAM pose at every scan), traj_gt.tum, traj_odom.tum
 │   │   ├── metrics.py                 ATE + RPE with evo -> metrics.json
 │   │   ├── collect_results.py         All runs' metrics.json -> results/results.csv (one row per run; after every run)
 │   │   └── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
+│   ├── noise_injection/               Stage 3.1 (Nikhil): seeded sensor noise on a copy of an official bag (Python, venv)
+│   │   ├── README.md                  How to run it; the noise model with a source for every value; design decisions
+│   │   ├── inject_noise.py            <world> <seed> [--no-camera] [--scale k] -> ~/bags/noisy/... + noise.yaml
+│   │   ├── noise_model.py             The noise model (one random generator per sensor stream)
+│   │   ├── check_noise.py             Measured noise of a noisy bag vs. the model
+│   │   ├── repeat_test.sh             Same seed twice -> identical SHA-256
+│   │   └── test_noise_model.py        Unit tests (pytest)
+│   ├── slam_ekf/                      ROS package, Stage 3.2 (Nikhil): our EKF — wheel odometry + IMU gyro, with gyro bias
+│   │   ├── README.md                  Filter, design decisions, results, comparison with robot_localization
+│   │   ├── slam_ekf/ekf_core.py       The filter in plain numpy (shared by the offline runner and the node)
+│   │   ├── slam_ekf/ekf_node.py       ROS node: /odom + /imu -> /odometry/ekf + TF odom -> base_footprint (Config D)
+│   │   ├── config/                    ekf.yaml (every filter value), robot_localization.yaml (comparison)
+│   │   ├── test/                      Unit tests (pytest)
+│   │   └── tools/                     run_offline.py (bag -> trajectory + ATE), compare.launch.py + compare.py (vs. robot_localization)
 │   ├── tb3_slam_description/          ROS package: our TurtleBot3 Waffle (no Gazebo build dependencies)
 │   │   ├── package.xml, CMakeLists.txt
-│   │   └── urdf/waffle_slam.urdf.xacro  Robot + sensors + Gazebo Fortress plugins; tunable rates/resolution at the top
+│   │   ├── urdf/waffle_slam.urdf.xacro  Robot + sensors + Gazebo Fortress plugins; tunable rates/resolution at the top
+│   │   └── tools/sensor_layout.py   Draws Project Log/Robot Sensors.png from the model file (positions, rates, configs)
 │   └── tb3_slam_sim/                  ROS package: simulation
 │       ├── package.xml, CMakeLists.txt
 │       ├── launch/sim.launch.py       Gazebo server (CPU-rendered sensors) + window + robot + ROS bridge (+ RViz2)
@@ -76,6 +94,7 @@ EECE5550/
 │   ├── Structure.md                   This file — what each folder and file is for
 │   ├── Terms.md                       Glossary: ATE, RMSE, RPE, bag, seed, sync mode, ... — what each means in this project
 │   ├── Questions.md                   What we're trying to find out: proposal questions, upcoming design questions, observations
+│   ├── Robot Sensors.png              One page: where each sensor sits on the Waffle, what it publishes, which config uses it
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners
 ├── results/                           Run results (made by run_condition.sh), one folder per run:
 │   ├── results.csv                    One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, commit)
@@ -106,6 +125,7 @@ ROS packages go under `Code/`. Because the repo sits at `~/eece5550_ws/src/EECE5
 ├── .evo/settings.json                 evo settings (created on first run)
 └── bags/                             Rosbags — never in git
     ├── official/static, dynamic/      The two official bags (from GitHub release bags-v1) + SHA256SUMS, env_manifest.txt
+    ├── noisy/                         <world>_s<seed>[_nocam]/ from inject_noise.py (Stage 3.1), each with noise.yaml
     └── dev/                           30 s dev clips (Stage 1.3; GitHub release dev-clips-v1)
 
 /opt/ros/humble/                       ROS 2 Humble + apt-installed ROS packages (ros_gz, slam_toolbox, ...) — don't edit
@@ -135,11 +155,7 @@ Team:               git pull ──> edit in your working copy ──> colcon bu
 
 | Path | Purpose | Progress task |
 |---|---|---|
-| `Code/tb3_slam_sim/worlds/` static + dynamic worlds | Same layout, textured walls; dynamic = obstacles on timed paths | 1.4 |
-| route follower + record launch (in `Code/`) | Scripted route driven on ground truth; one-command official recording | 1.5, 1.6 |
-| `Code/benchmark/` | Cross-machine check (same bag + seed → same numbers) | Other |
-| noise injection, EKF, `run_condition.sh` (in `Code/`) | Seeded offline noise, EKF core + ROS wrapper, one command per condition × seed | 2.1, 2.2, 2.5 |
-| `rf2o_laser_odometry` (source build) | Lidar scan-matching odometry for Config B | 2.3 |
-| `~/bags/` (Ubuntu, not in git) | Official rosbags (MCAP) | 1.6 |
+| `rf2o_laser_odometry` (source build) | Lidar scan-matching odometry for Config B | 3.3 |
+| `Code/benchmark/` | Cross-machine check (same bag + seed → same numbers) | 4.1 |
 
 *Update this file whenever folders or files are added, moved or removed.*
