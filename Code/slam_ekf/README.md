@@ -81,5 +81,13 @@ Dynamic world, seeds 1–5: the same to within 0.1 cm (moving obstacles don't af
 Seeds 1 and 4 stay highest: the wheel-slip distance errors are not corrected (see *Tried* above).
 
 **robot_localization** (same inputs: wheel vx + yaw rate, gyro yaw rate, covariances from `config/ekf.yaml` via
-`tools/cov_relay.py`), seed 1: ATE **48.26 cm**, RPE 1.49 cm/m — also far better than raw odometry (90.69 cm),
-and worse than ours (26.41 cm), as expected without a gyro-bias state.
+`tools/cov_relay.py`), scored with `tools/compare.py`:
+
+| Bag | raw `/odom` ATE | our EKF ATE (offline / node) | robot_localization ATE | RPE raw / ours / r_l |
+|---|---|---|---|---|
+| clean (`~/bags/official/static`) | 3.77 cm | 1.74 / 1.77 | **1.05** | 0.46 / 0.48 / 0.47 cm/m |
+| noisy seed 1 | 90.69 | **26.41** / 26.41 | 48.26 | 2.36 / 1.36 / 1.49 |
+
+On the clean bag (no gyro bias, no wheel-scale errors) robot_localization is slightly better; with the injected
+noise ours is far better, as expected from its gyro-bias state. Node vs. offline: largest difference 0.17 mm
+(seed 1) and 0.59 mm (clean; that node run missed the first 1.5 s, while the robot stands still).

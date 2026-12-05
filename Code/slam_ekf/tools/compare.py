@@ -43,10 +43,12 @@ def main(bag, folder):
     print('\n'.join(rows))
     if (folder / 'traj_node.tum').exists():
         a, b = np.loadtxt(folder / 'traj_ekf.tum'), np.loadtxt(folder / 'traj_node.tum')
-        same_t = len(a) == len(b) and np.allclose(a[:, 0], b[:, 0])
-        diff = np.abs(a[:, 1:3] - b[:, 1:3]).max() if same_t else float('nan')
+        i = np.clip(np.searchsorted(a[:, 0], b[:, 0] - 1e-6), 0, len(a) - 1)
+        same = np.abs(a[i, 0] - b[:, 0]) < 1e-6  # compare on the stamps both have
+        diff = np.abs(a[i[same], 1:3] - b[same, 1:3]).max() if same.any() else float('nan')
         result['node_vs_offline_max_m'] = float(diff)
-        print(f'\nROS node vs. offline EKF: {len(b)} vs. {len(a)} poses, largest position difference {diff:.2e} m')
+        print(f'\nROS node vs. offline EKF: {len(b)} vs. {len(a)} poses ({same.sum()} shared stamps), '
+              f'largest position difference {diff:.2e} m')
     (folder / 'compare.json').write_text(json.dumps(result, indent=2) + '\n')
 
 
