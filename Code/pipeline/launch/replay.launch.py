@@ -4,7 +4,8 @@
 
 Usually started by Code/pipeline/run_condition.sh. Runs, on the bag's clock:
   robot_state_publisher (our Waffle, for the static sensor transforms)
-  + the configuration's odometry as odom -> base_footprint TF   (Config A: raw wheel odometry /odom)
+  + the configuration's odometry as odom -> base_footprint TF   (Config A: raw wheel odometry /odom;
+                                                                   Config D: Code/slam_ekf, /odom + /imu)
   + slam_toolbox in sync mode (Code/pipeline/config/slam_toolbox_sync.yaml, the same for A/B/D/F)
   + Code/evaluation/pose_recorder.py (traj_est/gt/odom.tum in `out`)
   + ros2 bag play --clock -r <rate>, started only once SLAM and the recorder subscribe (wait_for_subscribers.py)
@@ -29,10 +30,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIPELINE = os.path.dirname(HERE)
 CODE = os.path.dirname(PIPELINE)
 # Topics each configuration needs from the bag (no /clock: `--clock` publishes the bag's own time instead).
-TOPICS = {'A': ['/scan', '/odom', '/ground_truth']}
+TOPICS = {'A': ['/scan', '/odom', '/ground_truth'],
+          'D': ['/scan', '/odom', '/imu', '/ground_truth']}
 # Who must be listening before the bag starts (else the start of the bag is missed and the result changes).
 LISTENERS = {'A': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['odom_to_tf', 'pose_recorder'],
-                   '/ground_truth': ['pose_recorder']}}
+                   '/ground_truth': ['pose_recorder']},
+             # Config D: the EKF reads /odom + /imu; the recorder logs the EKF output (/odometry/ekf) as the odometry
+             'D': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['slam_ekf'], '/imu': ['slam_ekf'],
+                   '/odometry/ekf': ['pose_recorder'], '/ground_truth': ['pose_recorder']}}
 PLAY_DELAY_S = '1.0'   # after creating its publishers, the player waits this long so they connect to every listener
 
 
@@ -45,16 +50,25 @@ def setup(context):
     sim_time = {'use_sim_time': True}
     xacro = os.path.join(get_package_share_directory('tb3_slam_description'), 'urdf', 'waffle_slam.urdf.xacro')
 
+    if config == 'D':
+        # Config D: our EKF (Code/slam_ekf, wheel odometry + IMU gyro) publishes odom -> base_footprint, and the
+        # recorder's traj_odom.tum gets the EKF output -- the odometry SLAM is given here.
+        odometry = Node(package='slam_ekf', executable='ekf_node', name='slam_ekf', output='log',
+                        parameters=[os.path.join(CODE, 'slam_ekf', 'config', 'ekf.yaml'), {'publish_tf': True}])
+        recorder_odom = ['-r', '/odom:=/odometry/ekf']
+    else:
+        # Config A: the raw wheel odometry is the odometry SLAM gets.
+        odometry = Node(package='tb3_slam_sim', executable='odom_to_tf.py', output='log',
+                        parameters=[sim_time, {'odom_topic': '/odom'}])
+        recorder_odom = []
     actions = [
         Node(package='robot_state_publisher', executable='robot_state_publisher', output='log',
              parameters=[sim_time, {'robot_description': ParameterValue(Command(['xacro ', xacro]), value_type=str)}]),
-        # Config A: the raw wheel odometry is the odometry SLAM gets.
-        Node(package='tb3_slam_sim', executable='odom_to_tf.py', output='log',
-             parameters=[sim_time, {'odom_topic': '/odom'}]),
+        odometry,
         Node(package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox', output='log',
              parameters=[os.path.join(PIPELINE, 'config', 'slam_toolbox_sync.yaml')]),
         ExecuteProcess(cmd=['python3', os.path.join(CODE, 'evaluation', 'pose_recorder.py'), '--ros-args',
-                            '-p', 'use_sim_time:=true', '-p', f'out_dir:={out}'], output='screen'),
+                            '-p', 'use_sim_time:=true', '-p', f'out_dir:={out}'] + recorder_odom, output='screen'),
     ]
     wait = ExecuteProcess(cmd=['python3', os.path.join(PIPELINE, 'wait_for_subscribers.py')]
                           + [f'{topic}={",".join(nodes)}' for topic, nodes in LISTENERS[config].items()], output='screen')
@@ -101,7 +115,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('bag', description='Bag folder, e.g. ~/bags/official/static'),
         DeclareLaunchArgument('out', description='Run folder for trajectories + map, e.g. ~/results/A/static/s0'),
-        DeclareLaunchArgument('config', default_value='A', description='Configuration (A implemented)'),
+        DeclareLaunchArgument('config', default_value='A', description='Configuration (A, D implemented)'),
         DeclareLaunchArgument('rate', default_value='1.0', description='Playback speed (1 = real time; 0.5 for slow machines)'),
         DeclareLaunchArgument('rviz', default_value='false', description='Show RViz2 (stays open until you close it)'),
         OpaqueFunction(function=setup),

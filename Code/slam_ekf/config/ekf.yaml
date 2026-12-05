@@ -1,0 +1,28 @@
+# Custom EKF (Code/slam_ekf) -- the ROS node (slam_ekf/ekf_node.py) and the offline runner (tools/run_offline.py)
+# both read this file, so they run the same filter. Meaning of each value: slam_ekf/ekf_core.py (EkfParams).
+slam_ekf:
+  ros__parameters:
+    use_sim_time: true
+    odom_topic: /odom              # Config E: visual odometry instead
+    imu_topic: /imu
+    output_topic: /odometry/ekf
+    odom_frame: odom
+    base_frame: base_footprint
+    publish_tf: true
+
+    # Filter
+    accel_psd: 0.25
+    yaw_accel_psd: 4.0
+    gyro_bias_psd: 1.0e-8
+    gyro_sigma: 2.0e-4
+    odom_v_sigma_abs: 0.002
+    odom_v_sigma_rel: 0.03
+    odom_w_sigma_abs: 0.002
+    odom_w_sigma_rel: 0.05
+    odom_w_sigma_from_v: 0.15
+    init_bias_sigma: 0.02
+    init_vel_sigma: 0.05
+    gate_chi2: 0.0                # slip gate: only useful with use_accel (tried, not better)
+    gate_max_reject_s: 0.5
+    use_accel: 0.0                # tried: not better than wheel speed alone, see README
+    velocity_only_updates: 1.0
