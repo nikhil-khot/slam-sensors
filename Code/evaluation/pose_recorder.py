@@ -44,6 +44,7 @@ class PoseRecorder(Node):
         self.declare_parameter('out_dir', '.')
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('base_frame', 'base_footprint')
+        self.declare_parameter('odom_topic', '/odom')
         out = self.get_parameter('out_dir').value
         os.makedirs(out, exist_ok=True)
         self.map_frame = self.get_parameter('map_frame').value
@@ -65,7 +66,7 @@ class PoseRecorder(Node):
 
         self.create_subscription(LaserScan, '/scan', self.on_scan, 50)
         self.create_subscription(Odometry, '/ground_truth', self.on_gt, 200)
-        self.create_subscription(Odometry, '/odom', self.on_odom, 200)
+        self.create_subscription(Odometry, self.get_parameter('odom_topic').value, self.on_odom, 200)
         self.create_timer(0.05, self.process_pending)
         self.create_timer(0.5, self.publish_paths)
 

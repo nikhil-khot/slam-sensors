@@ -1,20 +1,24 @@
 """Replay one official bag through one configuration's SLAM (pipeline steps 2-4, Implementation Proposal 4).
 
-  ros2 launch Code/pipeline/launch/replay.launch.py bag:=$HOME/bags/official/static out:=$HOME/results/A/static/s0
+  ros2 launch Code/pipeline/launch/replay.launch.py bag:=$HOME/bags/official/static out:=$HOME/results/A/static/s0 config:=A
 
 Usually started by Code/pipeline/run_condition.sh. Runs, on the bag's clock:
   robot_state_publisher (our Waffle, for the static sensor transforms)
-  + the configuration's odometry as odom -> base_footprint TF   (Config A: raw wheel odometry /odom;
-                                                                   Config D: Code/slam_ekf, /odom + /imu)
-  + slam_toolbox in sync mode (Code/pipeline/config/slam_toolbox_sync.yaml, the same for A/B/D/F)
-  + Code/evaluation/pose_recorder.py (traj_est/gt/odom.tum in `out`)
+  + the configuration's odometry and SLAM:
+      A: raw wheel odometry /odom as odom -> base_footprint TF + slam_toolbox (sync, config/slam_toolbox_sync.yaml)
+      C: RTAB-Map rgbd_odometry (camera only) + RTAB-Map (config/rtabmap.yaml)
+      D: Code/slam_ekf (wheel odometry /odom + IMU /imu) as odom -> base_footprint TF + slam_toolbox (same as A)
+      E: rgbd_odometry + robot_localization EKF (visual odometry + IMU, config/ekf_standin.yaml) + RTAB-Map
+  + Code/evaluation/pose_recorder.py (traj_est/gt/odom.tum in `out`; traj_odom = the odometry SLAM is given)
   + ros2 bag play --clock -r <rate>, started only once SLAM and the recorder subscribe (wait_for_subscribers.py)
 When the bag ends: the map is saved to out/map.pgm + map.yaml and everything stops.
 rviz:=true shows the map, the scan and the estimated (red) vs. true (green) path. RViz2 then stays open after the
 map is saved (time for a screenshot) and the run ends when you close it. Closing it earlier doesn't stop the replay.
 rate:=1 plays the bag in real time (~3.5 min); slam_toolbox's sync mode gives the same result at 0.5x, 1x and 2x.
+C and E play /scan only so pose_recorder has timestamps; no camera-config node subscribes to it (and /odom is not played).
 """
 import os
+import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -29,16 +33,80 @@ from launch_ros.parameter_descriptions import ParameterValue
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIPELINE = os.path.dirname(HERE)
 CODE = os.path.dirname(PIPELINE)
+CONFIG_DIR = os.path.join(PIPELINE, 'config')
+
+# RTAB-Map packages: ros-humble-rtabmap-ros >= 0.21.4 has rtabmap_odom + rtabmap_slam; older versions have only
+# rtabmap_ros (then set both to 'rtabmap_ros').
+RTABMAP_ODOM_PKG = 'rtabmap_odom'
+RTABMAP_SLAM_PKG = 'rtabmap_slam'
+
+CAMERA = ['/camera/image_raw', '/camera/camera_info', '/camera/depth/image_raw']
 # Topics each configuration needs from the bag (no /clock: `--clock` publishes the bag's own time instead).
-TOPICS = {'A': ['/scan', '/odom', '/ground_truth'],
-          'D': ['/scan', '/odom', '/imu', '/ground_truth']}
+TOPICS = {
+    'A': ['/scan', '/odom', '/ground_truth'],
+    'C': CAMERA + ['/scan', '/ground_truth'],
+    'D': ['/scan', '/odom', '/imu', '/ground_truth'],
+    'E': CAMERA + ['/imu', '/scan', '/ground_truth'],
+}
 # Who must be listening before the bag starts (else the start of the bag is missed and the result changes).
-LISTENERS = {'A': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['odom_to_tf', 'pose_recorder'],
-                   '/ground_truth': ['pose_recorder']},
-             # Config D: the EKF reads /odom + /imu; the recorder logs the EKF output (/odometry/ekf) as the odometry
-             'D': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['slam_ekf'], '/imu': ['slam_ekf'],
-                   '/odometry/ekf': ['pose_recorder'], '/ground_truth': ['pose_recorder']}}
+_VO = {topic: ['rgbd_odometry', 'rtabmap'] for topic in CAMERA}
+LISTENERS = {
+    'A': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['odom_to_tf', 'pose_recorder'],
+          '/ground_truth': ['pose_recorder']},
+    'C': {**_VO, '/rtabmap/odom': ['rtabmap', 'pose_recorder'], '/scan': ['pose_recorder'],
+          '/ground_truth': ['pose_recorder']},
+    # Config D: the EKF reads /odom + /imu; the recorder logs the EKF output (/odometry/ekf) as the odometry
+    'D': {'/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['slam_ekf'], '/imu': ['slam_ekf'],
+          '/odometry/ekf': ['pose_recorder'], '/ground_truth': ['pose_recorder']},
+    'E': {**_VO, '/imu': ['ekf_filter_node'], '/rtabmap/odom': ['ekf_filter_node'],
+          '/odometry/ekf': ['rtabmap', 'pose_recorder'], '/scan': ['pose_recorder'],
+          '/ground_truth': ['pose_recorder']},
+}
+# The odometry SLAM is given, recorded as traj_odom.tum.
+ODOM_TOPIC = {'A': '/odom', 'C': '/rtabmap/odom', 'D': '/odometry/ekf', 'E': '/odometry/ekf'}
 PLAY_DELAY_S = '1.0'   # after creating its publishers, the player waits this long so they connect to every listener
+
+
+def slam_nodes(config, sim_time):
+    """The odometry + SLAM nodes of one configuration."""
+    if config in ('A', 'D'):
+        if config == 'D':
+            # Config D: our EKF (Code/slam_ekf, wheel odometry + IMU gyro) publishes odom -> base_footprint.
+            odometry = Node(package='slam_ekf', executable='ekf_node', name='slam_ekf', output='log',
+                            parameters=[os.path.join(CODE, 'slam_ekf', 'config', 'ekf.yaml'), {'publish_tf': True}])
+        else:
+            # Config A: the raw wheel odometry is the odometry SLAM gets.
+            odometry = Node(package='tb3_slam_sim', executable='odom_to_tf.py', output='log',
+                            parameters=[sim_time, {'odom_topic': '/odom'}])
+        return [
+            odometry,
+            Node(package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox', output='log',
+                 parameters=[os.path.join(CONFIG_DIR, 'slam_toolbox_sync.yaml')]),
+        ]
+    rtabmap_yaml = os.path.join(CONFIG_DIR, 'rtabmap.yaml')
+    images = [('rgb/image', '/camera/image_raw'), ('rgb/camera_info', '/camera/camera_info'),
+              ('depth/image', '/camera/depth/image_raw')]
+    nodes = [
+        Node(package=RTABMAP_ODOM_PKG, executable='rgbd_odometry', name='rgbd_odometry', namespace='rtabmap',
+             output='log', remappings=images,
+             parameters=[rtabmap_yaml, sim_time, {
+                 'frame_id': 'base_footprint', 'odom_frame_id': 'odom', 'approx_sync': True,
+                 'wait_for_transform': 0.2,
+                 'publish_tf': config == 'C'}]),      # Config E: the EKF publishes odom -> base_footprint instead
+        Node(package=RTABMAP_SLAM_PKG, executable='rtabmap', name='rtabmap', namespace='rtabmap', output='log',
+             arguments=['--delete_db_on_start'],
+             remappings=images + [('odom', '/rtabmap/odom' if config == 'C' else '/odometry/ekf'),
+                                  ('map', '/map')],
+             parameters=[rtabmap_yaml, sim_time, {
+                 'frame_id': 'base_footprint', 'subscribe_depth': True, 'subscribe_rgb': True, 'approx_sync': True,
+                 'wait_for_transform': 0.2,
+                 'database_path': os.path.join(tempfile.gettempdir(), f'rtabmap_{config}.db')}]),
+    ]
+    if config == 'E':
+        nodes.append(Node(package='robot_localization', executable='ekf_node', name='ekf_filter_node', output='log',
+                          parameters=[os.path.join(CONFIG_DIR, 'ekf_standin.yaml'), sim_time],
+                          remappings=[('odometry/filtered', '/odometry/ekf')]))
+    return nodes
 
 
 def setup(context):
@@ -50,26 +118,13 @@ def setup(context):
     sim_time = {'use_sim_time': True}
     xacro = os.path.join(get_package_share_directory('tb3_slam_description'), 'urdf', 'waffle_slam.urdf.xacro')
 
-    if config == 'D':
-        # Config D: our EKF (Code/slam_ekf, wheel odometry + IMU gyro) publishes odom -> base_footprint, and the
-        # recorder's traj_odom.tum gets the EKF output -- the odometry SLAM is given here.
-        odometry = Node(package='slam_ekf', executable='ekf_node', name='slam_ekf', output='log',
-                        parameters=[os.path.join(CODE, 'slam_ekf', 'config', 'ekf.yaml'), {'publish_tf': True}])
-        recorder_odom = ['-r', '/odom:=/odometry/ekf']
-    else:
-        # Config A: the raw wheel odometry is the odometry SLAM gets.
-        odometry = Node(package='tb3_slam_sim', executable='odom_to_tf.py', output='log',
-                        parameters=[sim_time, {'odom_topic': '/odom'}])
-        recorder_odom = []
     actions = [
         Node(package='robot_state_publisher', executable='robot_state_publisher', output='log',
              parameters=[sim_time, {'robot_description': ParameterValue(Command(['xacro ', xacro]), value_type=str)}]),
-        odometry,
-        Node(package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox', output='log',
-             parameters=[os.path.join(PIPELINE, 'config', 'slam_toolbox_sync.yaml')]),
         ExecuteProcess(cmd=['python3', os.path.join(CODE, 'evaluation', 'pose_recorder.py'), '--ros-args',
-                            '-p', 'use_sim_time:=true', '-p', f'out_dir:={out}'] + recorder_odom, output='screen'),
-    ]
+                            '-p', 'use_sim_time:=true', '-p', f'out_dir:={out}',
+                            '-p', f'odom_topic:={ODOM_TOPIC[config]}'], output='screen'),
+    ] + slam_nodes(config, sim_time)
     wait = ExecuteProcess(cmd=['python3', os.path.join(PIPELINE, 'wait_for_subscribers.py')]
                           + [f'{topic}={",".join(nodes)}' for topic, nodes in LISTENERS[config].items()], output='screen')
     play = ExecuteProcess(cmd=['ros2', 'bag', 'play', bag, '--clock', '-r', arg('rate'), '--delay', PLAY_DELAY_S,
@@ -99,7 +154,7 @@ def setup(context):
 
     if state['rviz_open']:
         rviz = Node(package='rviz2', executable='rviz2', output='log',
-                    arguments=['-d', os.path.join(PIPELINE, 'config', 'replay.rviz')], parameters=[sim_time])
+                    arguments=['-d', os.path.join(CONFIG_DIR, 'replay.rviz')], parameters=[sim_time])
         actions += [rviz, RegisterEventHandler(OnProcessExit(target_action=rviz, on_exit=rviz_closed))]
     actions += [
         wait,
@@ -115,7 +170,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('bag', description='Bag folder, e.g. ~/bags/official/static'),
         DeclareLaunchArgument('out', description='Run folder for trajectories + map, e.g. ~/results/A/static/s0'),
-        DeclareLaunchArgument('config', default_value='A', description='Configuration (A, D implemented)'),
+        DeclareLaunchArgument('config', default_value='A', description='Configuration (A, C, D or E)'),
         DeclareLaunchArgument('rate', default_value='1.0', description='Playback speed (1 = real time; 0.5 for slow machines)'),
         DeclareLaunchArgument('rviz', default_value='false', description='Show RViz2 (stays open until you close it)'),
         OpaqueFunction(function=setup),
