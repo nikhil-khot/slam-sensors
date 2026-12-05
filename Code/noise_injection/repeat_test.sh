@@ -7,7 +7,8 @@
 #   DURATION=20 bash Code/noise_injection/repeat_test.sh      # first 20 s only (quick)
 #
 # Makes seed S twice and seed S+1 once in a temporary folder (deleted afterwards) and compares SHA-256.
-# Each copy gets the same folder name: the bag stores its own file name, so only same-named bags can match.
+# Each copy gets the standard folder name <world>_s<seed> (the bag stores its own file name, so only same-named
+# bags can match): the SHA-256 printed for seed S is the one inject_noise.py gives in ~/bags/noisy/<world>_s<S>.
 # =============================================================================
 set -euo pipefail
 WORLD="${1:-static}"
@@ -21,8 +22,9 @@ EXTRA=()
 
 make() {  # make <seed> <copy>: prints the SHA-256 of the bag
   mkdir -p "$TMP/$2"
-  "$PY" "$HERE/inject_noise.py" "$WORLD" "$1" "${EXTRA[@]}" --out "$TMP/$2/${WORLD}_s" >&2
-  sha256sum "$TMP/$2/${WORLD}_s/${WORLD}_s.mcap" | cut -d' ' -f1
+  local name="${WORLD}_s${SEED}"   # seed S's name for all three copies: only the seed differs
+  "$PY" "$HERE/inject_noise.py" "$WORLD" "$1" "${EXTRA[@]}" --out "$TMP/$2/$name" >&2
+  sha256sum "$TMP/$2/$name/$name.mcap" | cut -d' ' -f1
   rm -rf "$TMP/$2"
 }
 
