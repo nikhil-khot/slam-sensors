@@ -64,7 +64,11 @@ LISTENERS = {
 }
 # The odometry SLAM is given, recorded as traj_odom.tum.
 ODOM_TOPIC = {'A': '/odom', 'C': '/rtabmap/odom', 'D': '/odometry/ekf', 'E': '/odometry/ekf'}
-PLAY_DELAY_S = '1.0'   # after creating its publishers, the player waits this long so they connect to every listener
+# After creating its publishers, the player waits this long before playing, so they connect to every listener.
+# 1 s was too short now and then (3 times, with and without RViz2): the listeners got nothing for the bag's first
+# ~2 s and the run was not scored. A new ROS program that misses the others' first announcements only finds them
+# at the next one, ~3 s later -- 5 s covers that.
+PLAY_DELAY_S = '5.0'
 
 
 def slam_nodes(config, sim_time):
