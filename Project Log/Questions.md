@@ -42,12 +42,12 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 
 | # | Question | How we answer it | Status — what we know so far |
 |---|---|---|---|
-| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covers only 80 % / 30 % of the route (O6). Not a fair comparison until the camera odometry keeps track (3.4) |
+| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covered only 80 % / 30 % of the route because of a replay bug (O6, fixed 2026-12-06). **Official re-run with the fix: C 32.2 / 46.6 cm, whole route** → on the clean bag the lidar (B) is 2–4× more accurate than the camera (C). C varies run to run (O7), but not by enough to change this |
 | C2 | Does **wheel odometry** help lidar SLAM, compared with lidar alone? | A vs. B (1 vs. 3, 2 vs. 4) | 🟡 Clean bag (seed 0): **yes, a lot** — A 2.05 / 2.87 cm vs. B (lidar only, rf2o) **14.4 / 12.8 cm** static / dynamic; drift 1.18 / 1.40 vs. 2.98 / 11.5 cm/m. rf2o's odometry alone: 47.8 / 94.6 cm vs. the wheels' 3.78 cm. The noisy seeds (Stage 4) decide, since there the wheels slip too |
 | C3 | Does **EKF fusion of wheel odometry + IMU** improve lidar SLAM over raw wheel odometry? | D vs. A (7 vs. 1, 8 vs. 2), on noisy data (seeds 1–10). Also at the odometry level: EKF output vs. raw `/odom` | 🟡 Odometry level, noisy static seeds 1–5: raw `/odom` ATE 82.4 cm → EKF **15.3 cm** (2026-12-05). SLAM on the clean bag: D is *worse* than A (2.92 vs. 2.05 cm static, 4.94 vs. 2.87 dynamic) — O4. The answer comes from seeds 1–10 (Stage 4) |
-| C4 | Does the **IMU help camera SLAM**? | E vs. C (9 vs. 5, 10 vs. 6) | 🟡 Seed 0 (2026-12-05/06): E is *worse* than C (81 vs. 17 cm static, 4.7 m vs. 5 cm dynamic), but only because the camera odometry fails in the turns: C then stops (part of the route scored), E carries on with the IMU and drifts (O6). No fair answer until the camera odometry keeps track (3.4) |
+| C4 | Does the **IMU help camera SLAM**? | E vs. C (9 vs. 5, 10 vs. 6) | 🟡 Seed 0 (2026-12-05/06): E is *worse* than C (81 vs. 17 cm static, 4.7 m vs. 5 cm dynamic), but only because the camera odometry fails in the turns: C then stops (part of the route scored), E carries on with the IMU and drifts (O6). That was a replay bug (O6, fixed 2026-12-06). With the fix: official runs E 71.6 / 48.5 cm vs. C 32.2 / 46.6 cm — but a rehearsal had E 18.9 vs. C 41.9 cm static. **One run per condition can't answer it**: E static alone gave 19, 45 and 72 cm (O7). Needs several runs per condition or the noisy seeds (Stage 4) |
 | C5 | **What does the IMU contribute?** (the proposal asks for a written analysis) | D − A and E − C, per world; which error it reduces (heading drift in turns?) | ⬜ Stage 5 |
-| C6 | **How much do moving obstacles hurt each configuration?** | Each config static vs. dynamic (odd vs. even condition): ATE/RPE increase, **ghost obstacles**, failures | 🟡 Config A, clean bag: ATE 2.05 → **2.87 cm**, worst moment 3.78 → 9.14 cm, ghost obstacles visible at all 3 obstacles (O3). Config D: 2.92 → **4.94 cm** (O4). Config B: 14.4 → 12.8 cm, but the worst moment 20 → 48 cm and drift 3.0 → 11.5 cm/m (the moving cylinders disturb the scan-to-scan odometry most). C and E not comparable yet (O6). Seeds 1–10: Stage 4 |
+| C6 | **How much do moving obstacles hurt each configuration?** | Each config static vs. dynamic (odd vs. even condition): ATE/RPE increase, **ghost obstacles**, failures | 🟡 Config A, clean bag: ATE 2.05 → **2.87 cm**, worst moment 3.78 → 9.14 cm, ghost obstacles visible at all 3 obstacles (O3). Config D: 2.92 → **4.94 cm** (O4). Config B: 14.4 → 12.8 cm, but the worst moment 20 → 48 cm and drift 3.0 → 11.5 cm/m (the moving cylinders disturb the scan-to-scan odometry most). C (official, 2026-12-06): 32.2 → 46.6 cm; E 71.6 → 48.5 cm — within E's run-to-run spread (O7), so no conclusion for the camera configs from one run. Seeds 1–10: Stage 4 |
 | C7 | Are the differences **real or noise**? | 10 seeds per condition; paired tests on the same seeds (Stage 5) — see *What outcome we study* above | ⬜ |
 
 ## 3. Extra-credit questions (Level 3, only after Stage 4)
@@ -69,7 +69,7 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 | D3 | How do we count **unknown cells** (never seen) in map accuracy — as missing, or ignore them? | Stage 3.5 — see O1: the lidar map always has some unknown cells inside the room | ⬜ |
 | D4 | What exactly is a **ghost obstacle**? | Stage 3.5: cells marked solid in the SLAM map that are free in the true map, in the dynamic world | ⬜ |
 | D5 | When does a run count as a **failure**? | Stage 3.5: an ATE or map threshold, fixed before the 100 runs | 🟡 O6: a run can fail by **stopping** (C: no SLAM pose after the camera loses track, yet the run is scored on what's left) or by **drifting** (E: whole route, metres off) → needs a coverage check *and* an error threshold |
-| D6 | Do all three machines give the **same numbers** from the same bag + seed? | Cross-machine check, Stage 4.1 | 🟡 same machine: yes (O2). Mac vs. reference laptop: identical noisy bag (seed 1), Condition 7 identical; Condition 8: 4.78 (Mac) vs. 4.80 / 4.94 cm (reference laptop, before / after the replay fix) — O5 |
+| D6 | Do all three machines give the **same numbers** from the same bag + seed? | Cross-machine check, Stage 4.1 | 🟡 same machine: yes (O2). Mac vs. reference laptop: identical noisy bag (seed 1), Condition 7 identical; Condition 8: 4.78 (Mac) vs. 4.80 / 4.94 cm (reference laptop, before / after the replay fix) — O5. **C and E differ even on one machine** (RTAB-Map timing, O7) → 4.1 checks A and D only |
 
 ## 5. Questions from what we noticed
 
@@ -142,7 +142,7 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 - **To check:** run Condition 8 twice more at the same commit. If the numbers differ, the dynamic D runs are not exactly
   repeatable, and 4.1 must allow for that.
 
-### O6 — 2026-12-06 — Why do the camera configs (C, E) lose their way, and why does the score not show it? 🟡
+### O6 — 2026-12-06 — Why do the camera configs (C, E) lose their way, and why does the score not show it? ✅
 - **Seen (seed 0, reference laptop, after the `rtabmap.yaml` fix):**
 
   | Condition | Route with a SLAM pose | SLAM ATE | Drift (RPE) | Where it goes wrong |
@@ -162,9 +162,40 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
     route) or by **drifting** (E). Task 3.5 needs a coverage check (`path_length_m` in `results.csv` already shows it)
     *and* an error threshold (D5).
   - C vs. E (C4) can't be answered yet: the camera odometry has to keep track through the turns first (3.4).
-- **Still open:** why the turns break it (fast view change at 15 frames/s? a wall close in front at the corners?);
-  whether the moving obstacles made Condition 6 fail at the 1st turn instead of the 3rd; whether Alyssa sees the same on
-  her machine.
+- **Answered (2026-12-06, task 3.4): a replay bug, not the camera.** The bags hold every frame (3019 at 15 Hz), but
+  RTAB-Map subscribed to the camera *best effort*, and DDS dropped ~80 % of the 1–2 MB images: its odometry saw only
+  ~2–3 frames per second, i.e. 10–15° of turn between two frames → too few matches → lost. Fix `54004e1`: reliable
+  delivery, input queues, exact RGB–depth pairing → every frame arrives (test: 881 of ~900 processed, 3 lost; before
+  142, 113 lost). Headless rehearsal with the fix: **all four conditions track the whole route** (C 41.9 / 54.2 cm,
+  E 18.9 / 48.8 cm static / dynamic). The table above is the buggy first run. **Official runs with the fix** (2026-12-06,
+  `54004e1`): whole route in all four — SLAM ATE C 32.2 / 46.6 cm, E 71.6 / 48.5 cm (static / dynamic).
+- **Still valid:** the score gate passed runs that stopped or drifted → task 3.5 still needs the coverage check and an
+  error threshold (D5).
+
+### O7 — 2026-12-06 — Why do C and E give a different score every time they run, when A, B and D repeat exactly? 🟡
+- **Seen:** same code, same bag, same machine: Condition 9 (E static) **45.4 cm** (test, headless), **18.9 cm** an hour
+  later (headless), **71.6 cm** (official run, with RViz2); Condition 5 (C static) 41.4 / 41.9 / 32.2 cm; Condition 10
+  48.8 / 48.5 cm. The spread of one condition (E static: 19–72 cm) is bigger than the gap between C and E. Every re-run of A, B or D so far was identical (O2; two B runs
+  even byte-identical).
+- **Why:** slam_toolbox (A, B, D) runs in sync mode — every scan, in order, one at a time; its odometry inputs (bag
+  `/odom`, the EKF in timestamp order, rf2o on every scan) are just as orderly. RTAB-Map (C, E) runs on live timing:
+  its mapping step wakes once a second and takes the newest frame, in E it pairs each frame with the EKF message
+  closest in time, its matching uses random sampling (RANSAC), and one loop closure accepted or rejected re-shapes the
+  whole path. RViz2 doesn't cause it (it only takes CPU, which shifts the timing a little).
+- **What the freeze does and doesn't do:** the `v1.0-runs` freeze locks the code and package versions — A, B, D then
+  repeat exactly; C and E still vary from run to run, frozen or not.
+- **How we treat it (decision 2026-12-06, see Progress → Key decisions):**
+  - The committed run is the official result. C/E runs are **never re-run to get a better number** (that would be
+    picking the best run).
+  - C/E are run again only if their code changes (the new runs replace the old, as on 2026-12-06 after the camera fix),
+    or on purpose to **measure the spread** — those extra runs are stored separately and don't replace the official one.
+  - Stage 4: C and E run once per seed like every config; their spread over the seeds includes this run-to-run
+    variation — report it.
+  - The cross-machine check (4.1) uses Conditions 1 + 7 (A, D) — unaffected.
+- **Still open:** how big the spread is (run seed 0 of C and E 3–5 times); whether `Rtabmap/DetectionRate 0` (process
+  every frame instead of one per second) makes them (nearly) repeatable — to test after the presentation, and only
+  before the freeze, since it changes the code.
+
 
 <!-- New observation template:
 ### O<n> — <YYYY-MM-DD> — <question> ⬜/🟡/✅
