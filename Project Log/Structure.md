@@ -42,7 +42,7 @@ EECE5550/
 │   │   ├── fetch_bags.sh              Everyone: download GitHub release bags-v1 -> ~/bags/official, verify SHA-256
 │   │   ├── datasets.yaml              The official bags: commit, release, SHA-256, size, duration (written by record_official.sh)
 │   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in results/
-│   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM (A, C, D, E): robot model + odometry + SLAM + recorder
+│   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM (A–E): robot model + odometry + SLAM + recorder
 │   │   ├── wait_for_subscribers.py    Used by the replay: the bag starts only once SLAM and the recorder are listening
 │   │   └── config/                    slam_toolbox_sync.yaml (A/B/D/F), rtabmap.yaml (C/E), ekf_standin.yaml (E, robot_localization),
 │   │                                  replay.rviz (map + true vs. SLAM path)
@@ -65,6 +65,10 @@ EECE5550/
 │   │   ├── config/                    ekf.yaml (every filter value), robot_localization.yaml (comparison)
 │   │   ├── test/                      Unit tests (pytest)
 │   │   └── tools/                     run_offline.py (bag -> trajectory + ATE), compare.launch.py + compare.py (vs. robot_localization)
+│   ├── third_party/                   Code we didn't write, copied in (no Humble apt package) so every machine builds the same
+│   │   ├── README.md                  Upstream, version, licence, and our one change to each package
+│   │   └── rf2o_laser_odometry/       ROS package (C++, GPL-3.0), Stage 3.3: lidar odometry from /scan alone (Config B);
+│   │                                    upstream commit b38c68e + our fix for scans that run 0..2π
 │   ├── tb3_slam_description/          ROS package: our TurtleBot3 Waffle (no Gazebo build dependencies)
 │   │   ├── package.xml, CMakeLists.txt
 │   │   ├── urdf/waffle_slam.urdf.xacro  Robot + sensors + Gazebo Fortress plugins; tunable rates/resolution at the top
@@ -155,7 +159,6 @@ Team:               git pull ──> edit in your working copy ──> colcon bu
 
 | Path | Purpose | Progress task |
 |---|---|---|
-| `rf2o_laser_odometry` (source build) | Lidar scan-matching odometry for Config B | 3.3 |
 | `Code/benchmark/` | Cross-machine check (same bag + seed → same numbers) | 4.1 |
 
 *Update this file whenever folders or files are added, moved or removed.*

@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ---
 
@@ -64,7 +64,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Gyro bias** | A gyroscope's constant offset: it reports turning even when standing still, so the heading drifts | Drawn per seed in the noisy bags (3.1); our EKF estimates it as part of its state, `robot_localization` can't |
 | **RGB-D camera** | A colour camera that also measures depth for every pixel | `/camera/image_raw` + `/camera/depth/image_raw`, 640×480, 15 Hz, at the front, ~10 cm high. Configs C, E (RTAB-Map); the posters give it features to track |
 | **Wheel encoders** | Count how far each wheel turned | Gazebo's DiffDrive turns them into `/odom` (30 Hz) |
-| **Odometry** | Estimating motion by adding up small movements | **Wheel odometry** (`/odom`), **lidar odometry** (matching consecutive scans; rf2o or icp_odometry, Config B, 3.3), **visual odometry** (from camera images: RTAB-Map's `rgbd_odometry`, Configs C and E). All drift |
+| **Odometry** | Estimating motion by adding up small movements | **Wheel odometry** (`/odom`), **lidar odometry** (matching consecutive scans; rf2o, Config B, 3.3), **visual odometry** (from camera images: RTAB-Map's `rgbd_odometry`, Configs C and E). All drift |
 | **Built-in noise off** | Gazebo's own sensor noise disabled | So the bags are clean and repeatable; our seeded noise injection adds the errors instead |
 
 ## 5. SLAM
@@ -76,6 +76,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Sync mode** | slam_toolbox processes **every** scan, queuing them if it's busy (async mode skips scans when it falls behind) | Why replays give identical results at any speed and on any machine |
 | **Scan matching** | Lining up a new lidar scan with the map/previous scans to see how the robot moved | How slam_toolbox corrects wheel-odometry drift |
 | **Loop closure** | Recognising a place you've already been and fixing the error built up since | Our route is a loop that ends at its start, so slam_toolbox can close it |
+| **rf2o** (range flow 2D odometry) | Lidar odometry: estimates how the robot moved between two consecutive scans from how every beam's distance changed ("range flow"), no wheels or IMU | Config B's odometry (3.3): `/odom_rf2o` + TF `odom → base_footprint`. Copied into `Code/third_party/rf2o_laser_odometry/` ("third-party code": code we didn't write, kept in our repo so every machine builds the same version) with one fix (it assumed scans centred on the lidar's forward axis; ours run 0..2π — `Code/third_party/README.md`) |
 | **RTAB-Map** | A camera-based (RGB-D) SLAM package | Used for Configs C and E (Alyssa, 3.4) |
 | **EKF** (extended Kalman filter) | Combines several noisy sensors into one better estimate, weighting each by how much it's trusted | Nikhil's custom EKF (3.2) fuses wheel odometry + IMU (D) or visual odometry + IMU (E); checked against `robot_localization` |
 | **`robot_localization`** | The standard ROS 2 package of Kalman filters for robot odometry | Reference for checking our EKF (3.2); Config E's stand-in EKF for now |

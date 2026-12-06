@@ -1,0 +1,35 @@
+{
+  "run": "C/static/s0",
+  "run_info": {
+    "world": "static",
+    "config": "C",
+    "seed": 0,
+    "date": "2026-12-05T17:44:08-05:00",
+    "commit": "cd59633",
+    "bag_sha256": "7e4bece4c61aaf418c01288945a113610b5f891fb80d6ae1d2559b7e132fceed",
+    "machine": "x86_64 283b58f3",
+    "versions": {
+      "ros_gz": "0.244.27",
+      "slam_toolbox": "2.6.10",
+      "evo": "1.38.0"
+    }
+  },
+  "slam": {
+    "ate_rmse_m": 0.1703034262340751,
+    "ate_mean_m": 0.14613640724402918,
+    "ate_median_m": 0.13520700470262695,
+    "ate_max_m": 0.37333380114665804,
+    "poses_compared": 786,
+    "path_length_m": 18.04525239382385,
+    "rpe_trans_rmse_m_per_m": 0.0642513962492441,
+    "rpe_trans_mean_m_per_m": 0.05273533970052267
+  },
+  "odometry": {
+    "ate_rmse_m": 1.136995271383667,
+    "ate_mean_m": 0.5254728352224944,
+    "ate_median_m": 0.23897618570968748,
+    "ate_max_m": 6.870367580303473,
+    "poses_compared": 386,
+    "path_length_m": 22.44736659512703
+  }
+}
