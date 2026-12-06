@@ -104,18 +104,27 @@ def slam_nodes(config, sim_time):
     rtabmap_yaml = os.path.join(CONFIG_DIR, 'rtabmap.yaml')
     images = [('rgb/image', '/camera/image_raw'), ('rgb/camera_info', '/camera/camera_info'),
               ('depth/image', '/camera/depth/image_raw')]
+    # How RTAB-Map receives the camera (2026-12-06). By default it subscribes "best effort": DDS then drops any image
+    # that doesn't arrive in one go, and with ~2 MB per RGB + depth pair ~80 % of the frames never reached the
+    # odometry (~3 of 15 per second) -> it lost track in the turns. qos 1 = reliable: every frame arrives.
+    # Queues of 10 messages per topic / 30 to match them up, instead of 1, so a busy moment doesn't drop a frame.
+    camera_input = {'qos': 1, 'qos_camera_info': 1, 'topic_queue_size': 10, 'sync_queue_size': 30}
     nodes = [
         Node(package=RTABMAP_ODOM_PKG, executable='rgbd_odometry', name='rgbd_odometry', namespace='rtabmap',
              output='log', remappings=images,
-             parameters=[rtabmap_yaml, sim_time, {
-                 'frame_id': 'base_footprint', 'odom_frame_id': 'odom', 'approx_sync': True,
+             # Our camera stamps RGB, depth and camera_info identically -> exact sync (approx_sync paired an RGB image
+             # with a neighbouring depth image whenever one of the two had been dropped).
+             parameters=[rtabmap_yaml, sim_time, camera_input, {
+                 'frame_id': 'base_footprint', 'odom_frame_id': 'odom', 'approx_sync': False,
                  'wait_for_transform': 0.2,
                  'publish_tf': config == 'C'}]),      # Config E: the EKF publishes odom -> base_footprint instead
         Node(package=RTABMAP_SLAM_PKG, executable='rtabmap', name='rtabmap', namespace='rtabmap', output='log',
              arguments=['--delete_db_on_start'],
              remappings=images + [('odom', '/rtabmap/odom' if config == 'C' else '/odometry/ekf'),
                                   ('map', '/map')],
-             parameters=[rtabmap_yaml, sim_time, {
+             # approx_sync stays on here: in Config E the odometry (the EKF's, 30 Hz) has its own timestamps.
+             # RTAB-Map publishes /map only while something subscribes to it: pose_recorder does, for the whole run.
+             parameters=[rtabmap_yaml, sim_time, camera_input, {
                  'frame_id': 'base_footprint', 'subscribe_depth': True, 'subscribe_rgb': True, 'approx_sync': True,
                  'wait_for_transform': 0.2,
                  'database_path': os.path.join(tempfile.gettempdir(), f'rtabmap_{config}.db')}]),

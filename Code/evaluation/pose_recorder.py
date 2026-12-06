@@ -15,7 +15,7 @@ import os
 
 import rclpy
 from geometry_msgs.msg import PoseStamped
-from nav_msgs.msg import Odometry, Path
+from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -67,6 +67,9 @@ class PoseRecorder(Node):
         self.create_subscription(LaserScan, '/scan', self.on_scan, 50)
         self.create_subscription(Odometry, '/ground_truth', self.on_gt, 200)
         self.create_subscription(Odometry, self.get_parameter('odom_topic').value, self.on_odom, 200)
+        # Listen to /map for the whole run (and ignore it): RTAB-Map (Configs C, E) builds and publishes its map only
+        # while something subscribes. With RViz2 open that was RViz2; without it the map saver found no map at the end.
+        self.create_subscription(OccupancyGrid, '/map', lambda msg: None, 1)
         self.create_timer(0.05, self.process_pending)
         self.create_timer(0.5, self.publish_paths)
 
