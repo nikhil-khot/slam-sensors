@@ -62,7 +62,9 @@ if [ "$RVIZ" = true ]; then
   echo "   No RViz2 window within ~30 s? Ctrl+C, run 'wsl --shutdown' in PowerShell, open Ubuntu again, rerun."
   # Tell the user when the bag is done (the launch output goes to replay.log). Stops with this script.
   ( while kill -0 $$ 2>/dev/null; do
-      if grep -q 'close it to finish the run' "$RUN/replay.log" 2>/dev/null; then
+      if grep -q 'Map NOT saved' "$RUN/replay.log" 2>/dev/null; then
+        echo "== bag finished, but the map was NOT saved -- close RViz2; this run can't be scored, run it again"; break
+      elif grep -q 'close it to finish the run' "$RUN/replay.log" 2>/dev/null; then
         echo "== bag finished, map saved -- close RViz2 to score the run"; break
       fi
       sleep 2
