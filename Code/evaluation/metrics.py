@@ -8,11 +8,14 @@ Reads traj_est.tum + traj_gt.tum (+ traj_odom.tum, run_info.yaml if present) fro
   start pose (align_origin, like evo_ape --align_origin). Reported as RMSE (the headline number), mean, median, max.
 - RPE: translation drift per 1 m travelled (evo_rpe --delta 1 --delta_unit m).
 - The same ATE for the odometry SLAM was given (traj_odom.tum), to show how much SLAM improves on it.
+- Poses with an all-zero orientation are skipped and counted (`lost_poses_skipped`): RTAB-Map's camera odometry
+  (Configs C, E) publishes such an empty pose at (0, 0) when it loses a frame - a "lost" signal, not a position.
 """
 import json
 import sys
 from pathlib import Path
 
+import numpy as np
 from evo.core import metrics, sync
 from evo.tools import file_interface
 
@@ -22,13 +25,17 @@ MAX_DIFF = 0.02  # s
 def ate_rpe(gt_file, est_file, with_rpe=True):
     ref = file_interface.read_tum_trajectory_file(str(gt_file))
     est = file_interface.read_tum_trajectory_file(str(est_file))
+    valid = np.linalg.norm(est.orientations_quat_wxyz, axis=1) > 0.5
+    lost = int((~valid).sum())
+    if lost:
+        est.reduce_to_ids(np.flatnonzero(valid))
     ref, est = sync.associate_trajectories(ref, est, max_diff=MAX_DIFF)
     est.align_origin(ref)
     ape = metrics.APE(metrics.PoseRelation.translation_part)
     ape.process_data((ref, est))
     s = ape.get_all_statistics()
     out = {'ate_rmse_m': s['rmse'], 'ate_mean_m': s['mean'], 'ate_median_m': s['median'], 'ate_max_m': s['max'],
-           'poses_compared': est.num_poses, 'path_length_m': ref.path_length}
+           'poses_compared': est.num_poses, 'path_length_m': ref.path_length, 'lost_poses_skipped': lost}
     if with_rpe:
         rpe = metrics.RPE(metrics.PoseRelation.translation_part, delta=1.0, delta_unit=metrics.Unit.meters,
                           all_pairs=False)

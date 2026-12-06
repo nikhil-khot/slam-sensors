@@ -21,6 +21,7 @@
     "ate_max_m": 0.03779088534815937,
     "poses_compared": 995,
     "path_length_m": 22.46073490942265,
+    "lost_poses_skipped": 0,
     "rpe_trans_rmse_m_per_m": 0.01176277878470676,
     "rpe_trans_mean_m_per_m": 0.006959697898450223
   },
@@ -30,6 +31,7 @@
     "ate_median_m": 0.019364520882272262,
     "ate_max_m": 0.07560952042567134,
     "poses_compared": 5859,
-    "path_length_m": 22.46425619089185
+    "path_length_m": 22.46425619089185,
+    "lost_poses_skipped": 0
   }
 }

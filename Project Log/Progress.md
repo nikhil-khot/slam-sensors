@@ -11,6 +11,9 @@ Tasks, stage numbers and owners follow the
 | 2026-11-18 | **9%** | 22% | 0% | 0% | Reference laptop re-verified; private team repo; worlds started (draft floor plan for review) |
 | 2026-12-01 | **33%** | 83% | 0% | 0% | Stage 1 done (worlds, route follower, dev clips, official bags in GitHub release `bags-v1`); Stage 2 done: Condition 1 (Config A, static, no added noise) SLAM ATE 2.05 cm vs. 3.78 cm for wheel odometry alone |
 | 2026-12-03 | **39%** | 89% | 6% | 0% | All three machines set up (0.2); Stage 3 started in parallel (issues #9, #10); Condition 2 (Config A, dynamic): SLAM ATE 2.87 cm vs. 2.05 cm static, ghost obstacles in the map; results now in the repo (`results/`, one row per run in `results/results.csv`) |
+| 2026-12-05 | **56%** | 89% | 33% | 0% | Noise injection (3.1) and the custom EKF (3.2) done (Nikhil): the same seed gives a byte-identical noisy bag on the Mac and the reference laptop; on noisy static seeds 1–5 the EKF cuts the odometry error (ATE) from 82 to 15 cm; Config D runs Conditions 7 + 8. RTAB-Map Configs C + E merged (3.4, Alyssa; settings fix on merge), their full runs still to come |
+| 2026-12-06 | **62%** | 89% | 44% | 0% | Lidar odometry (3.3) done: Config B (rf2o, lidar only) runs Conditions 3 + 4 — SLAM ATE 14.4 cm static, 12.8 cm dynamic vs. 2.05 / 2.87 cm for Config A (lidar + wheels). Every seed-0 condition 1–10 now run (`results/`); the camera configs C + E lose track in the turns (3.4 open) |
+| 2026-12-06 | **66%** | 89% | 50% | 0% | Camera pipeline (3.4) done: the camera configs lost track in the turns because of a replay bug (RTAB-Map received only ~1 camera frame in 7) — fixed, and C and E now track the whole route. Seed 0, SLAM ATE static / dynamic: C (camera only) 32.2 / 46.6 cm, E (camera + EKF) 71.6 / 48.5 cm; C and E vary from run to run (e.g. E static 19–72 cm in three runs), A, B, D don't |
 
 **How the % is calculated**
 - Each task scores ⬜ Not started = 0, 🟡 In progress = 50, ✅ Done = 100.
@@ -28,14 +31,14 @@ in the repo under `results/<config>/<world>/s<seed>/` (seed 0 shared now, 2026-1
 |---|---|---|---|---|---|
 | 1 | A | static | 2.1 | ✅ | SLAM ATE 2.05 cm vs. 3.78 cm for wheel odometry alone (2026-12-01, same on 2026-12-02 and 12-03) |
 | 2 | A | dynamic | 3.5 | ✅ | SLAM ATE **2.87 cm** (max 9.14 cm), RPE 1.40 cm/m vs. 2.05 / 3.78 / 1.18 static; odometry 3.78 cm (unchanged). Ghost obstacles visible where the 3 cylinders moved (2026-12-03, [`Questions.md`](Questions.md) O3) |
-| 3 | B | static | 3.3 | ⬜ | |
-| 4 | B | dynamic | 3.3 | ⬜ | |
-| 5 | C | static | 3.4 | ⬜ | |
-| 6 | C | dynamic | 3.4 | ⬜ | |
-| 7 | D | static | 3.2 | ⬜ | |
-| 8 | D | dynamic | 3.2 | ⬜ | |
-| 9 | E | static | 3.4 | ⬜ | |
-| 10 | E | dynamic | 3.4 | ⬜ | |
+| 3 | B | static | 3.3 | ✅ | SLAM ATE **14.4 cm** (max 20.3), RPE 2.98 cm/m, 986 poses; rf2o's lidar odometry alone 47.8 cm. vs. Config A (lidar + wheels) 2.05 cm ([`Questions.md`](Questions.md) C2). Same numbers on every run (2026-12-06) |
+| 4 | B | dynamic | 3.3 | ✅ | SLAM ATE **12.8 cm** (max 47.8), RPE 11.5 cm/m, 993 poses; rf2o alone 94.6 cm. Ghost obstacles at the 3 cylinders. vs. Config A 2.87 cm (2026-12-06) |
+| 5 | C | static | 3.4 | ✅ | Run 2026-12-06 (`54004e1`, with RViz2) after the camera fix (3.4): **whole route** (992 poses), SLAM ATE **32.2 cm** (max 1.24 m), RPE 13.6 cm/m; camera odometry alone 41.8 cm. The last leg (left side) tilts away → left wall doubled in the map. Earlier runs of the same condition: 41.4 / 41.9 cm (RTAB-Map varies run to run, Questions O7). First run (2026-12-05, replay bug): lost track in the 3rd turn |
+| 6 | C | dynamic | 3.4 | ✅ | Run 2026-12-06 (`54004e1`, with RViz2): **whole route** (993 poses), SLAM ATE **46.6 cm** (max 1.29 m), RPE 14.6 cm/m; camera odometry alone 47.5 cm. Same tilt on the last leg. First run (replay bug): lost track in the 1st turn |
+| 7 | D | static | 3.2 | ✅ | SLAM ATE **2.92 cm** (max 5.05), RPE 0.79 cm/m, 995 poses; EKF odometry alone 1.75 cm (raw wheels 3.78). Same on Nikhil's Mac. Worse than Config A's 2.05 cm on this clean bag (O4). Run 2026-12-05 |
+| 8 | D | dynamic | 3.2 | ✅ | SLAM ATE **4.94 cm** (max 9.58), RPE 3.47 cm/m, 994 poses; EKF odometry alone 1.66 cm. Worse than Config A's 2.87 cm (O4). Test runs before the replay fix gave 4.80 (reference laptop) and 4.78 cm (Mac) — O5. Run 2026-12-05 |
+| 9 | E | static | 3.4 | ✅ | Run 2026-12-06 (`54004e1`, with RViz2): **whole route** (992 poses), SLAM ATE **71.6 cm** (max 1.45 m), RPE 12.6 cm/m; EKF odometry alone 71.5 cm. Off from the 2nd turn on, the map ends up slightly rotated. Same condition in two earlier runs: 45.4 / 18.9 cm (O7). First run (replay bug): 81.3 cm |
+| 10 | E | dynamic | 3.4 | ✅ | Run 2026-12-06 (`54004e1`, with RViz2): **whole route** (992 poses), SLAM ATE **48.5 cm** (max 0.86 m), RPE 22.5 cm/m; EKF odometry alone 64.1 cm. Earlier run: 48.8 cm. First run (replay bug): 4.67 m |
 
 ---
 
@@ -45,7 +48,7 @@ in the repo under `results/<config>/<world>/s<seed>/` (seed 0 shared now, 2026-1
 |---|---|---|---|---|---|
 | **0** | **Environment** | | | | |
 | 0.1 | Setup kit + custom Waffle | Michael | ✅ | Smoke test PASS on the reference laptop | Setup kit in `Code/setup/`. Robot: `Code/tb3_slam_description` + `Code/tb3_slam_sim` (Gazebo Fortress). 360° lidar 5 Hz, IMU 200 Hz, wheel odometry `/odom` 30 Hz, 640×480 RGB-D camera 15 Hz (registered depth), `/ground_truth` 50 Hz. No built-in sensor noise. Gazebo publishes no `odom → base_footprint` TF (`odom_to_tf.py` provides it for live viewing only). Sensors render on the CPU (`cpu_render:=true`) — needed under WSL2 for a correct lidar. Verified: walls at the right distances, robot drives, slam_toolbox maps the 6×5 m test room (120×100 cells) |
-| 0.2 | Every machine set up | all | ✅ | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | Reference laptop ✅ (re-verified 2026-11-18: manifest identical to `reference_env.txt`, smoke test PASSED). Windows/WSL2 teammate ⬜. M2 Mac teammate ⬜ (Ubuntu 22.04 ARM64 VM — first real Mac test, report anything that fails). Steps: README *Who does what* **2026-12-03: all three machines work** (both teammates downloaded the official bags and replay Config A); the Mac teammate's manifest is still to be added to `Code/setup/manifests/` |
+| 0.2 | Every machine set up | all | ✅ | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | Reference laptop ✅ (re-verified 2026-11-18: manifest identical to `reference_env.txt`, smoke test PASSED). Windows/WSL2 teammate ⬜. Mac teammate ⬜ (Ubuntu 22.04 ARM64 VM — first real Mac test, report anything that fails). Steps: README *Who does what* **2026-12-03: all three machines work** (both teammates downloaded the official bags and replay Config A); **2026-12-05:** the Mac teammate's manifest added (PR #14: Apple M1 Pro, Ubuntu 22.04 ARM64 VM; same package versions as the reference laptop) |
 | 0.3 | Sensor review (lidar, IMU, camera, ultrasonic) | Michael | ⬜ | ½-page notes per sensor in `Deliverables/` | Strengths and limits of each sensor for SLAM Deferred 2026-12-01 (not blocking anything) |
 | **1** | **Data** | | | | |
 | 1.1 | Static + dynamic worlds | Michael | ✅ | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | Both worlds come from one script, `Code/tb3_slam_sim/tools/lab_layout.py` (floor plan: `docs/lab_floor_plan.png`). `worlds/lab_static.sdf` (merged, PR #4): 10 × 8 m lab, walls + furniture + 17 textured posters (camera features); lidar and camera checked. `worlds/lab_dynamic.sdf` (2026-12-01): same + 3 obstacles circling near the route at 0.25 m/s, ≥ 0.32 m from the robot's edge, never blocking; positions are a fixed function of sim time (checked to 0.1 mm / 0.04°); visible in `/scan` (20 beams change in 2 s; 0 in the static world). Done 2026-12-01. The RTAB-Map check (camera tracked through the whole room) moves to the dev clips (1.3), once the route follower drives the route |
@@ -58,16 +61,16 @@ in the repo under `results/<config>/<world>/s<seed>/` (seed 0 shared now, 2026-1
 
 **Level 1 success criteria (proposal):** robot follows the scripted route with no teleop, slam_toolbox builds a map of the static world, RViz2 shows the estimated and true trajectories, and the pipeline computes baseline ATE.
 
-## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (6%)
+## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (33%)
 
 | # | Task | Owner | Status | Done when | Notes |
 |---|---|---|---|---|---|
 | **3** | **Modules** | | | | |
-| 3.1 | Noise injection | Nikhil | ⬜ | Same seed → identical checksum twice; noise stats match the model | `Code/noise_injection/`: Python + rosbags, runs on the official bag → one noisy bag per seed. One RNG per sensor stream, messages processed in recorded-timestamp order → identical on every machine. Issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9); output `~/bags/noisy/<world>_s<seed>/` |
-| 3.2 | Custom EKF | Nikhil | ⬜ | Unit tests pass; odometry-level ATE beats raw `/odom` on noisy data; agrees with robot_localization; Config D runs Conditions **7 (static) + 8 (dynamic)** end-to-end | `Code/slam_ekf/`: core as plain Python over the bag in timestamp order (deterministic) + thin ROS node for replays. `robot_localization` installed as a reference. Issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9); the node publishes `/odometry/ekf` + TF `odom → base_footprint`, odometry input topic is a parameter (Config E feeds it visual odometry) |
-| 3.3 | Lidar odometry (Config B) | Michael | ⬜ | rf2o (or icp_odometry) runs Conditions **3 (static) + 4 (dynamic)** end-to-end | `rf2o_laser_odometry` isn't in Humble apt → build from source. Fallback: RTAB-Map `icp_odometry` (installed) |
-| 3.4 | RTAB-Map pipeline (Configs C, E) | Alyssa | ⬜ | RTAB-Map tracks the camera through the whole room; Conditions **5 + 6** (C) and **9 + 10** (E), static + dynamic, each produce a 2D map + trajectory | `rgbd_odometry` on the RGB-D topics; `Reg/Force3DoF=true` and a 2D grid so the map is comparable with slam_toolbox's. Issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10); Config E uses `robot_localization` as a stand-in for the custom EKF (same topic `/odometry/ekf`) until 3.2 is ready |
-| 3.5 | Full evaluation | Michael + Alyssa | 🟡 | RPE, map accuracy, ghost cells, failure flag on any run; Condition **2** (Config A, dynamic) run, and ghost cells checked on it | Each result stores git commit + environment manifest. 2026-12-03: Condition 2 run (`results/A/dynamic/s0/`); every run adds a row to `results/results.csv` (`Code/evaluation/collect_results.py`). Still to build: map accuracy, ghost-cell count, failure flag |
+| 3.1 | Noise injection | Nikhil | ✅ | Same seed → identical checksum twice; noise stats match the model | `Code/noise_injection/` (PR #15, merged 2026-12-05; how to run it and every value with its source: its README). Official bag + seed → `~/bags/noisy/<world>_s<seed>/` (1.5 GB; `--no-camera` ~20 MB for the lidar configs A, B, D) with `noise.yaml`. Noise: per-wheel scale error (σ 2 %, redrawn every second) + wheel slips (~1 per 20 s), gyro bias + slow drift + white noise, accelerometer noise, lidar σ 1 cm, depth σ 1 % of the distance; the IMU's orientation is removed (Key decisions). One random generator per sensor → **the same seed gives a byte-identical bag on every machine**: static seed 1 made on the Mac and on the reference laptop has the same SHA-256. Measured noise matches the model (`check_noise.py`); 11 unit tests pass. Seed 1, Config A: wheel odometry alone 90.7 cm, SLAM 3.51 cm. Issue [#9](https://github.com/mic0430/EECE5550_Proj/issues/9). Open team decisions: slip direction, lidar noise level (Other tracked items) |
+| 3.2 | Custom EKF | Nikhil | ✅ | Unit tests pass; odometry-level ATE beats raw `/odom` on noisy data; agrees with robot_localization; Config D runs Conditions **7 (static) + 8 (dynamic)** end-to-end | `Code/slam_ekf/` (ROS package, PR #16, merged 2026-12-05; details + results: its README). State: position, heading, speed, turn rate **and the gyro's bias**; predicts with every IMU message (200 Hz), corrects with the gyro and the wheel speeds. Plain-numpy core (offline over a bag) + ROS node for replays; the node processes messages in timestamp order → same output as offline (largest difference 0.17 mm). Publishes `/odometry/ekf` + TF `odom → base_footprint`; the odometry input topic is a parameter (for Config E). 8 unit tests pass. **Odometry ATE, static world:** clean bag 3.77 → 1.74 cm; noisy seeds 1–5 82.4 → **15.3 cm** (mean; RPE 2.49 → 1.58 cm/m). vs. `robot_localization` (same inputs): clean 1.05 cm (slightly better), noisy seed 1 48.3 cm vs. ours 26.4 (it has no bias state). Config D in `replay.launch.py`: Conditions 7 + 8 (table above) |
+| 3.3 | Lidar odometry (Config B) | Michael | ✅ | rf2o (or icp_odometry) runs Conditions **3 (static) + 4 (dynamic)** end-to-end | **rf2o** (2026-12-06): not in Humble apt → copied into the repo (`Code/third_party/rf2o_laser_odometry/`, upstream commit `b38c68e`, GPL-3.0), so `colcon build` builds the same version on every machine (Key decisions). **One fix:** rf2o assumes a scan centred on the lidar's forward axis; ours (TurtleBot3 convention) runs 0 → 6.28 rad, so rf2o read every beam 180° off and drove the route mirrored (ATE 7.75 m) → one line turns its lidar mounting by the scan's centre angle (`Code/third_party/README.md`). Config B in `replay.launch.py`: `/scan` → rf2o → `/odom_rf2o` + TF `odom → base_footprint` → slam_toolbox (same settings as A/D). Deterministic (two runs byte-identical), no scan skipped. Conditions 3 + 4: table above |
+| 3.4 | RTAB-Map pipeline (Configs C, E) | Alyssa | ✅ | RTAB-Map tracks the camera through the whole room; Conditions **5 + 6** (C) and **9 + 10** (E), static + dynamic, each produce a 2D map + trajectory | `rgbd_odometry` on the RGB-D topics; `Reg/Force3DoF=true` and a 2D grid so the map is comparable with slam_toolbox's. Issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10); Config E uses `robot_localization` as a stand-in for the custom EKF (same topic `/odometry/ekf`) until 3.2 is ready. **2026-12-05:** code merged into `main` (branch `cameraSensorCode`, without a pull request this once, after review + fresh-clone test): `Code/pipeline/config/rtabmap.yaml` (same settings for C and E), `ekf_standin.yaml`, Configs C + E in `replay.launch.py` (now one file for A, C, D, E), and `pose_recorder.py` records each config's own odometry. **Fixed on merge:** `rtabmap.yaml` wasn't applied at all (the RTAB-Map nodes run in the namespace `/rtabmap`; the file's node names didn't match) → names `/**/rgbd_odometry` + `/**/rtabmap`, and `Grid/Sensor: "1"` (depth) instead of the old `Grid/FromDepth`. To do: whole-room check and Conditions 5, 6, 9, 10 with the fix; two runs of Condition 5 (repeatability). **2026-12-06 (Michael): why C and E lost track in the turns — a replay bug, fixed (`54004e1`, branch `fix/camera-input`).** RTAB-Map subscribed to the camera *best effort*, so DDS dropped ~80 % of the 1–2 MB images: the odometry got ~2–3 frames/s instead of 15, i.e. 10–15° between frames in a 29°/s turn. Now reliable QoS + input queues of 10/30 + exact RGB–depth pairing (our camera stamps them identically): every frame arrives (test: 881 of ~900 processed, 3 lost; before 142, 113 lost). Second fix: RTAB-Map publishes `/map` only while something subscribes (RViz2 did) → headless C/E runs saved no map → `pose_recorder.py` now listens to `/map`. Headless rehearsal of Conditions 5, 6, 9, 10: **whole route in all four**. **Official runs (2026-12-06, `54004e1`, with RViz2): all four track the whole route** — SLAM ATE C 32.2 / 46.6 cm, E 71.6 / 48.5 cm (static / dynamic). Repeatability: Condition 5 ran three times with the fix (41.4, 41.9, 32.2 cm), Condition 9 three times (45.4, 18.9, 71.6 cm) — RTAB-Map isn't exactly repeatable (Questions O7). Scoring fix: on a lost frame RTAB-Map publishes an empty pose at (0, 0); `metrics.py` now skips these (C's odometry alone 45.8 → 41.8 cm), runs re-scored from their files |
+| 3.5 | Full evaluation | Michael + Alyssa | 🟡 | RPE, map accuracy, ghost cells, failure flag on any run; Condition **2** (Config A, dynamic) run, and ghost cells checked on it | Each result stores git commit + environment manifest. 2026-12-03: Condition 2 run (`results/A/dynamic/s0/`); every run adds a row to `results/results.csv` (`Code/evaluation/collect_results.py`). Still to build: map accuracy, ghost-cell count, failure flag — it must also catch runs that lose track part-way (Condition 5's first run scored only 6.8 of 22.5 m) **2026-12-06:** seed-0 summary (table of Conditions 1–10, ATE chart, findings) handed to Alyssa as her part of 3.5: issue [#19](https://github.com/mic0430/EECE5550_Proj/issues/19); map accuracy, ghost cells and the failure flag stay with Michael (after the presentation) |
 | **4** | **Runs** | | | | |
 | 4.1 | Freeze + cross-machine check | all | ⬜ | `v1.0-runs` tag; packages held; check passes (or fallback chosen) | Every machine processes the same official bag with the same seed (Condition 1 + Condition 7, seed 1): noisy-data checksum identical, EKF trajectory max difference < 1 mm, ATE/RPE + map accuracy within the reference laptop's run-to-run spread (run 3×). All three machines take part |
 | 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | all, split by seed | ⬜ | 100 `metrics.json` in `results.csv`, each with commit + manifest | slam_toolbox **sync** mode, so slower machines don't skip scans; playback in real time (~3.5 min per run, `RATE=0.5` on a slow machine). One command per run (`run_condition.sh <world> <config> <seed>`). Split by **seeds**, never by sensor |
@@ -95,6 +98,9 @@ Only after Stage 4.
 | Team git repo | ✅ | https://github.com/mic0430/EECE5550_Proj (private) — clone into `~/eece5550_ws/src/EECE5550` |
 | Short setup guide for teammates (on the repo) | ✅ | [`SETUP.md`](../SETUP.md): Ubuntu 22.04 (WSL2 / Mac ARM64 VM) → GitHub login → clone + install → `--check` + smoke test → manifest on a `setup/<name>` branch + pull request → try the simulation |
 | Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags"); Sec. 2.1 says "one teammate reviews" → now mic0430 reviews and merges; bags are shared via a GitHub Release, not a shared folder/OneDrive; route follower lives in `tb3_slam_sim` (not a separate `route_follower/` package) |
+| Seeds 1–10 in `run_condition.sh` | ⬜ | Michael, before Stage 4: read the noisy bags (`~/bags/noisy/<world>_s<seed>`, `_nocam` for A/B/D), check them against their `noise.yaml`. Until then `run_condition.sh` runs seed 0 only |
+| Noise-model decisions | ⬜ | From `Code/noise_injection/README.md`: (1) a wheel slip *lowers* the reported distance (as the Implementation Proposal says), but a real slipping wheel spins without moving, so its encoder *over*-reports; (2) lidar σ 1 cm (stock TurtleBot3 simulation) is optimistic: the LDS-01 datasheet allows ±5 % beyond 0.5 m. Decide before Stage 4 |
+| `python3-pytest` in the setup script | ⬜ | The unit tests of 3.1 and 3.2 use the system `pytest`; not installed by `setup_ros2_humble_wsl.sh` yet (`sudo apt install python3-pytest`) |
 
 ---
 
@@ -102,7 +108,7 @@ Only after Stage 4.
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-11-11 | **Gazebo Fortress** + `ros_gz` | Fortress is the Gazebo paired with Humble and has ARM builds, so every member (M2 Mac included) has the same full setup. TurtleBot3 has no ready-made Fortress simulation for Humble, so we build our own Waffle setup |
+| 2026-11-11 | **Gazebo Fortress** + `ros_gz` | Fortress is the Gazebo paired with Humble and has ARM builds, so every member (the Mac included) has the same full setup. TurtleBot3 has no ready-made Fortress simulation for Humble, so we build our own Waffle setup |
 | 2026-11-11 | Gazebo renders its **sensors on the CPU** (`cpu_render:=true`, `render_engine:=ogre`); the Gazebo window and RViz2 stay on the GPU | Under WSL2 the GPU driver (OpenGL 4.1) makes Fortress's lidar return the minimum range on every beam and crashes `ogre2`. CPU rendering is correct everywhere; ~0.8–0.9× real time doesn't change sim-time data |
 | 2026-11-11 | Build in the Ubuntu workspace (`~/eece5550_ws`); the repo lives inside Ubuntu or in a local Windows folder linked into the workspace — never in OneDrive | Build outputs stay on the fast Linux filesystem; OneDrive sync fights git and colcon |
 | 2026-11-11 | evo + analysis libraries in an isolated, pinned venv (`~/.venvs/slam-eval`) | Keeps numpy 2.x away from ROS Python packages; identical results across the team |
@@ -119,6 +125,11 @@ Only after Stage 4.
 | 2026-12-03 | **Stage 3 runs in parallel, handed out as GitHub issues:** [#9](https://github.com/mic0430/EECE5550_Proj/issues/9) Nikhil (3.1 noise, 3.2 EKF, Config D), [#10](https://github.com/mic0430/EECE5550_Proj/issues/10) Alyssa (3.4, Configs C + E); Michael 3.3 (Config B) + 3.5. Fixed hand-off points: noisy bags in `~/bags/noisy/<world>_s<seed>/`; the EKF publishes `/odometry/ekf` + TF `odom → base_footprint`; Config E uses `robot_localization` until the custom EKF is ready | Everyone works only from the official bags, so no task waits on another person's code; Stage 3 is already past its planned weeks (Nov 18 – Dec 1) |
 | 2026-12-03 | **The lab keeps its simple shapes:** furniture stays plain boxes and the moving obstacles stay cylinders in both official worlds. Walking people (animated Gazebo actors) become Level 3 task **6.5**, on a third bag. Realistic furniture from Gazebo's model library is **dropped** (not even as an extension) | Changing the furniture would mean re-recording both official bags in the middle of Stage 3 (teammates are building on `bags-v1`) and losing Condition 1. The lidar sees only shape at 13 cm height, so realistic models would change the results, not just the look; the posters already give the camera features. Plain boxes give an exact true map from `lab_layout.py` for map accuracy (3.5). Walking people only add a bag, so the official bags stay frozen ([`Questions.md`](Questions.md) X5) |
 | 2026-12-03 | **Seed-0 results are shared now, in the repo:** each run writes to `results/<config>/<world>/s<seed>/` (e.g. `results/A/static/s0/` = Condition 1) with `metrics.json`, map, the three paths and the RViz2 screenshot `rviz.png` (kept when a run is redone); `replay.log` stays local. Replaces the 2026-12-02 plan of keeping run outputs on each machine until Stage 5; the README screenshot moved there from `Code/pipeline/docs/` | The team can see every result and how it looks as soon as it exists, in the same place it will be analysed from. `run_info` records the machine only as CPU type + an anonymous ID. Each run is ~1.3 MB, so whether every file of the 100 seed 1–10 runs goes into git (~130 MB) is decided before Stage 4 |
+| 2026-12-05 | **Noisy bags carry no IMU orientation** (`orientation_covariance[0] = -1`, "not provided"); the EKF integrates the gyro instead | Gazebo's IMU reports the *true* attitude, i.e. the ground-truth heading: left in, any filter could read the heading straight from the simulator. Real IMUs on a TurtleBot have to integrate their gyro, with its bias (Nikhil, 3.1) |
+| 2026-12-05 | Alyssa's Configs C + E merged into `main` directly, **without a pull request, this once**; review and fresh-clone test as usual | Her code was on a branch with no pull request; merging it straight away let Configs C, D and E run together from one `main`. Every other change still goes through a pull request |
+| 2026-12-06 | **rf2o is copied into the repo** (`Code/third_party/rf2o_laser_odometry/`, upstream `b38c68e` + one marked fix), not downloaded by the setup script | No Humble apt package. In the repo, `git pull` + `colcon build` gives every machine exactly the same version (frozen with the repo for Stage 4), the fresh-clone test builds it, and our fix travels with it. Licence GPL-3.0 kept in the folder; provenance in `Code/third_party/README.md` |
+| 2026-12-06 | **Alyssa does the seed-0 summary** (issue #19) as her part of 3.5; Michael keeps map accuracy, ghost cells and the failure flag | A table + chart + findings for the presentation is 2–3 h of data analysis from `results.csv`, no simulation needed; the rest of 3.5 needs the true map and comes after the presentation |
+| 2026-12-06 | **Official C/E results are the committed runs; they are not re-run for a better number.** C and E are run again only when their code changes (new runs replace the old) or on purpose to measure the run-to-run spread (stored separately). Stage 4: once per seed, like every config | RTAB-Map (C, E) gives a slightly different score every run (Condition 9: 45.4 vs. 18.9 cm, same code + bag; Questions O7) — the freeze locks code and versions, not this timing. Picking the best of several runs would bias the comparison |
 
 ---
 
@@ -178,3 +189,74 @@ Only after Stage 4.
 - [`Questions.md`](Questions.md): new section *What outcome we study, and why 10 seeds*; C2, C6 updated with Condition 2; X5 (walking people). [`Terms.md`](Terms.md): `results.csv`.
 - 0.2 ✅ (all three machines work) → **39 %** overall (Level 1 89 %, Level 2 6 % with 3.5 started).
 - **Next:** 3.3 lidar odometry (Config B, Conditions 3 + 4); 3.5 map accuracy + ghost-cell count on Conditions 1 + 2; teammates post their Condition 1 numbers in #9 / #10 (first cross-machine check). Results paths in the issues changed to `results/A/static/s0/` (comment to follow).
+
+### Session 7 — 2026-12-04
+- **Condition 2 re-run** headless at the merged commit: identical numbers (ATE 2.87 cm, 994 poses), trajectories and map
+  byte-identical → `metrics.json`, `run_info.yaml` and `results.csv` refreshed so the run records a clean commit (PR #13).
+- A replay with RViz2 open once started late (missed the first 2 s of the bag) and was rightly **not scored**. Advice for
+  everyone: scored runs headless (`RVIZ=false`); RViz2 for watching.
+- New one-page figure [`Robot Sensors.png`](Robot%20Sensors.png): where each sensor sits on the Waffle (top + side view
+  drawn from the ROBOTIS meshes), what it publishes, which config uses it, TF tree. Drawn from the model file by
+  `Code/tb3_slam_description/tools/sensor_layout.py`.
+
+### Session 8 — 2026-12-05
+- **Nikhil's Stage 3 merged** (PRs #14 manifest, #15 noise injection = 3.1, #16 EKF + Config D = 3.2), after checks on the
+  reference laptop: fresh-clone test of all three together passed; unit tests 11 + 8 pass; static seed-1 noisy bag
+  **byte-identical** to the one made on the Mac; Config D: Condition 7 ATE 2.92 cm (identical to the Mac), Condition 8
+  4.80 cm (Mac 4.78).
+- **Finding:** the EKF's odometry is much better than raw wheels (1.75 vs. 3.78 cm on the clean bag), yet Config D's SLAM is
+  *worse* than Config A's (2.92 vs. 2.05 cm static, 4.80 vs. 2.87 cm dynamic) — [`Questions.md`](Questions.md) O4. The
+  real comparison is on the noisy seeds (Stage 4). Same numbers across machines so far: O5.
+- **Alyssa's Configs C + E merged** (branch `cameraSensorCode`, directly into `main` this once — Key decisions). Fixed on
+  merge: RTAB-Map had ignored every setting in `rtabmap.yaml` (namespace mismatch) → fixed and checked. `replay.launch.py`
+  now runs A, C, D and E, and every config records its own odometry as `traj_odom.tum`. Her first Condition 5 run (before
+  the fix) lost the camera odometry after 58 s → only 6.8 of 22.5 m scored → re-run; the failure flag (3.5) must catch such
+  partial runs. Her results branches are not merged (redone with the fix).
+- 3.1 ✅, 3.2 ✅, 3.4 🟡 → **56 %** overall (Level 2 33 %).
+- **Seed-0 runs of Conditions 5–10** (reference laptop, 2026-12-05 evening → 12-06): `results/C`, `results/D`, `results/E`
+  with RViz2 screenshots. Two replays had missed the bag's first ~2 s (not scored) → the player now waits 5 s before
+  playing; every run since was complete first time.
+  - **D:** Condition 7 = 2.92 cm (same as the Mac), Condition 8 = **4.94 cm** (test runs 4.80 / 4.78 — O5).
+  - **C and E:** the camera odometry loses track in a turn on the spot. C then stops (only 80 % / 30 % of the route
+    scored), E carries on with the IMU and drifts (81 cm static, **4.7 m** dynamic). Both still pass the score gate →
+    3.5 needs a coverage check + an error threshold (D5); C/E re-run once the camera odometry keeps track (3.4) — O6.
+- **3.3 lidar odometry done (Config B, 2026-12-06):** rf2o copied into `Code/third_party/` with one fix (it read our
+  0 → 6.28 rad scans 180° off and drove the route mirrored). Conditions 3 + 4: SLAM ATE **14.4 / 12.8 cm** vs. Config A's
+  2.05 / 2.87 cm — on clean data the wheels help lidar SLAM a lot (C2). Replay fix: the map saver now waits up to 10 s
+  for the map (2 s was too short once → Condition 4 unscored) and says so when it fails.
+- 3.3 ✅ → **62 %** overall (Level 2 44 %). Every seed-0 condition 1–10 has a result in `results/`.
+- **Next:** 3.5 map accuracy + ghost cells + failure flag (coverage + error threshold); camera odometry tuning (3.4,
+  Alyssa); seeds 1–10 in `run_condition.sh` and the noise-model decisions before Stage 4.
+
+### Session 9 — 2026-12-06
+- **PR #18 merged** (Config B + seed-0 results B–E). **Issue [#19](https://github.com/mic0430/EECE5550_Proj/issues/19)**
+  to Alyssa: seed-0 summary of Conditions 1–10 for the presentation (her part of 3.5).
+- **3.4: why the camera configs lost track in the turns — a replay bug, not the camera.** The bags hold every frame
+  (3019 at 15 Hz, RGB/depth/camera_info with identical stamps), but RTAB-Map subscribed *best effort* and DDS dropped
+  ~80 % of the 1–2 MB images → its odometry saw ~2–3 frames/s, too few for a 29°/s turn. Fix (`54004e1`, branch
+  `fix/camera-input`): reliable QoS, input queues 10/30, exact RGB–depth pairing → every frame arrives. Second fix:
+  RTAB-Map publishes `/map` only while something subscribes (RViz2 did), so headless C/E runs saved no map →
+  `pose_recorder.py` listens to `/map`.
+- Headless rehearsal of Conditions 5, 6, 9, 10 with the fix: **whole route in all four** — SLAM ATE C 41.9 / 54.2 cm,
+  E 18.9 / 48.8 cm (static / dynamic).
+- **RTAB-Map isn't repeatable run to run** (Condition 9: 45.4 cm in a test, 18.9 cm in the rehearsal — same code, bag
+  and machine; Questions O7): A, B, D repeat exactly (slam_toolbox sync mode), C and E don't, frozen or not.
+  Decision: the committed C/E runs are official and aren't re-run for a better number; extra runs only when the
+  code changes or to measure the spread. Stage 4 reports the C/E spread including this.
+- **Scoring bug found in the camera configs' "odometry alone" number** (Condition 5, official run): when RTAB-Map's
+  camera odometry loses a frame it publishes an empty pose at (0, 0) as a "lost" signal, and the recorder wrote it into
+  `traj_odom.tum` as a real position → odometry-alone ATE 45.8 cm (max 7.0 m) instead of 41.8 cm (max 1.4 m). The SLAM
+  score, map and trajectory files are not affected. Fix: `metrics.py` skips these empty poses and counts them
+  (`lost_poses_skipped`) — applied **after** the four official runs (each run calls `metrics.py` at its end, so all four
+  are scored the same way first), then Conditions 5, 6, 9, 10 are **re-scored from their saved files — no re-run**;
+  A, B, D have no empty poses and must come out unchanged. **Done:** all 10 runs re-scored — only C's odometry-alone
+  numbers changed (static 45.8 → 41.8 cm, dynamic 48.1 → 47.5 cm; 3 and 4 empty poses); A, B, D, E identical.
+- **Official runs of Conditions 5, 6, 9, 10** (Michael, with RViz2, from `54004e1`): all four track the whole route —
+  SLAM ATE **C 32.2 / 46.6 cm, E 71.6 / 48.5 cm** (static / dynamic). The rehearsal had E clearly ahead of C (18.9 vs.
+  41.9 cm static); the official run has it the other way round (71.6 vs. 32.2). Condition 9 has now given 18.9, 45.4
+  and 71.6 cm with the same code and bag, so one run per condition can't tell whether the IMU helps the camera (C4).
+  The lidar configs are far ahead on the clean bag (A 2.05, B 14.4, D 2.92 cm static).
+- 3.4 ✅ → **66 %** overall (Level 2 50 %).
+- **Next:** commit + PR (fixes, C/E results, Project Log) before Alyssa starts #19; after the presentation: the rest of
+  3.5 (map accuracy, ghost cells, failure flag), the C/E spread (several seed-0 runs, `Rtabmap/DetectionRate 0` test),
+  seeds 1–10 in `run_condition.sh`.

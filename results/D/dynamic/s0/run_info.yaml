@@ -1,0 +1,8 @@
+world: dynamic
+config: D
+seed: 0
+date: '2026-12-05T16:53:13-05:00'
+commit: cd59633
+bag_sha256: 9296a7b40661147745a8b6ef995d64aa243281a3765951833a9f6b8db1ea30d8
+machine: x86_64 283b58f3   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}
