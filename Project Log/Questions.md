@@ -5,7 +5,7 @@ the ones coming up in the next stages, and new ones we notice along the way. Eac
 (which configs / conditions, which score, which stage) and **what we know so far**. Words: [`Terms.md`](Terms.md) ·
 stages: [`Stages.md`](Stages.md) · status: [`Progress.md`](Progress.md).
 
-Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-06
+Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-10
 
 Conditions (proposal Table I): A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (static / dynamic world).
 
@@ -40,14 +40,16 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 
 ## 2. Core questions (Level 2)
 
+Seed-0 results for every condition, with findings per question: [`results/summary_s0.md`](../results/summary_s0.md) (preliminary: no added noise, one run per condition).
+
 | # | Question | How we answer it | Status — what we know so far |
 |---|---|---|---|
-| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covered only 80 % / 30 % of the route because of a replay bug (O6, fixed 2026-12-06). **Official re-run with the fix: C 32.2 / 46.6 cm, whole route** → on the clean bag the lidar (B) is 2–4× more accurate than the camera (C). C varies run to run (O7), but not by enough to change this |
+| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covered only 80 % / 30 % of the route because of a replay bug (O6, fixed 2026-12-06). **Official re-run with the fix: C 32.2 / 46.6 cm, whole route** → on the clean bag the lidar (B) is 2–4× more accurate than the camera (C). C varies run to run (O7), but not by enough to change this **Maps (2026-12-10, 3.5):** B 7.2 / 6.7 cm mean error, 72 / 80 % of its cells on a true surface vs. C 14.5 / 27.2 cm, 47 / 32 % — the lidar map is better too ([`summary_s0.md`](../results/summary_s0.md)) |
 | C2 | Does **wheel odometry** help lidar SLAM, compared with lidar alone? | A vs. B (1 vs. 3, 2 vs. 4) | 🟡 Clean bag (seed 0): **yes, a lot** — A 2.05 / 2.87 cm vs. B (lidar only, rf2o) **14.4 / 12.8 cm** static / dynamic; drift 1.18 / 1.40 vs. 2.98 / 11.5 cm/m. rf2o's odometry alone: 47.8 / 94.6 cm vs. the wheels' 3.78 cm. The noisy seeds (Stage 4) decide, since there the wheels slip too |
 | C3 | Does **EKF fusion of wheel odometry + IMU** improve lidar SLAM over raw wheel odometry? | D vs. A (7 vs. 1, 8 vs. 2), on noisy data (seeds 1–10). Also at the odometry level: EKF output vs. raw `/odom` | 🟡 Odometry level, noisy static seeds 1–5: raw `/odom` ATE 82.4 cm → EKF **15.3 cm** (2026-12-05). SLAM on the clean bag: D is *worse* than A (2.92 vs. 2.05 cm static, 4.94 vs. 2.87 dynamic) — O4. The answer comes from seeds 1–10 (Stage 4) |
 | C4 | Does the **IMU help camera SLAM**? | E vs. C (9 vs. 5, 10 vs. 6) | 🟡 Seed 0 (2026-12-05/06): E is *worse* than C (81 vs. 17 cm static, 4.7 m vs. 5 cm dynamic), but only because the camera odometry fails in the turns: C then stops (part of the route scored), E carries on with the IMU and drifts (O6). That was a replay bug (O6, fixed 2026-12-06). With the fix: official runs E 71.6 / 48.5 cm vs. C 32.2 / 46.6 cm — but a rehearsal had E 18.9 vs. C 41.9 cm static. **One run per condition can't answer it**: E static alone gave 19, 45 and 72 cm (O7). Needs several runs per condition or the noisy seeds (Stage 4) |
 | C5 | **What does the IMU contribute?** (the proposal asks for a written analysis) | D − A and E − C, per world; which error it reduces (heading drift in turns?) | ⬜ Stage 5 |
-| C6 | **How much do moving obstacles hurt each configuration?** | Each config static vs. dynamic (odd vs. even condition): ATE/RPE increase, **ghost obstacles**, failures | 🟡 Config A, clean bag: ATE 2.05 → **2.87 cm**, worst moment 3.78 → 9.14 cm, ghost obstacles visible at all 3 obstacles (O3). Config D: 2.92 → **4.94 cm** (O4). Config B: 14.4 → 12.8 cm, but the worst moment 20 → 48 cm and drift 3.0 → 11.5 cm/m (the moving cylinders disturb the scan-to-scan odometry most). C (official, 2026-12-06): 32.2 → 46.6 cm; E 71.6 → 48.5 cm — within E's run-to-run spread (O7), so no conclusion for the camera configs from one run. Seeds 1–10: Stage 4 |
+| C6 | **How much do moving obstacles hurt each configuration?** | Each config static vs. dynamic (odd vs. even condition): ATE/RPE increase, **ghost obstacles**, failures | 🟡 Config A, clean bag: ATE 2.05 → **2.87 cm**, worst moment 3.78 → 9.14 cm, ghost obstacles visible at all 3 obstacles (O3). Config D: 2.92 → **4.94 cm** (O4). Config B: 14.4 → 12.8 cm, but the worst moment 20 → 48 cm and drift 3.0 → 11.5 cm/m (the moving cylinders disturb the scan-to-scan odometry most). C (official, 2026-12-06): 32.2 → 46.6 cm; E 71.6 → 48.5 cm — within E's run-to-run spread (O7), so no conclusion for the camera configs from one run. Seeds 1–10: Stage 4 **Ghost cells (2026-12-10, 3.5):** A 228, B 227, D 235 in the dynamic world (≈ 0.57 m² each), 0 static — the same whatever the odometry; C 4, E 8, but their maps show only 23–38 % of the room |
 | C7 | Are the differences **real or noise**? | 10 seeds per condition; paired tests on the same seeds (Stage 5) — see *What outcome we study* above | ⬜ |
 
 ## 3. Extra-credit questions (Level 3, only after Stage 4)
@@ -67,8 +69,8 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 | D1 | What noise is **realistic**: how much wheel slip, which Gaussian noise levels, how big an IMU bias? | Noise model, Stage 3.1 (Nikhil) — values need a source (datasheets / papers) | 🟡 Model in `Code/noise_injection/README.md`, every value with its source (Implementation Proposal, stock TurtleBot3 simulation, LDS-01 datasheet). Open: slip direction and lidar σ (1 cm vs. the datasheet's ±5 % beyond 0.5 m) |
 | D2 | How do we build the **true map** to score map accuracy against? | Stage 3.5: from `lab_layout.py` (the world's single source), at the lidar's height (13 cm) | ⬜ |
 | D3 | How do we count **unknown cells** (never seen) in map accuracy — as missing, or ignore them? | Stage 3.5 — see O1: the lidar map always has some unknown cells inside the room | ⬜ |
-| D4 | What exactly is a **ghost obstacle**? | Stage 3.5: cells marked solid in the SLAM map that are free in the true map, in the dynamic world | ⬜ |
-| D5 | When does a run count as a **failure**? | Stage 3.5: an ATE or map threshold, fixed before the 100 runs | 🟡 O6: a run can fail by **stopping** (C: no SLAM pose after the camera loses track, yet the run is scored on what's left) or by **drifting** (E: whole route, metres off) → needs a coverage check *and* an error threshold |
+| D4 | What exactly is a **ghost obstacle**? | Stage 3.5: cells marked solid in the SLAM map that are free in the true map, in the dynamic world | ✅ **Decided 2026-12-10 (3.5, `map_metrics.py`):** an occupied cell inside the area a moving obstacle covers (its circle path + body radius + 10 cm) and more than 10 cm from any real surface. Counted in both worlds: in the static world it shows map error near those areas, not ghosts (B: 13 cells). Seed 0, dynamic: A 228, B 227, D 235 cells (≈ 0.57 m²), C 4, E 8 (O3, C6) |
+| D5 | When does a run count as a **failure**? | Stage 3.5: an ATE or map threshold, fixed before the 100 runs | ✅ **Decided 2026-12-10 (3.5, `map_metrics.py`): failed = SLAM's poses cover < 95 % of the true path, or SLAM is ever > 2 m off.** All 10 official seed-0 runs pass (worst E static, 1.45 m); the four broken camera runs from before the fix all fail. Earlier: O6: a run can fail by **stopping** (C: no SLAM pose after the camera loses track, yet the run is scored on what's left) or by **drifting** (E: whole route, metres off) → needs a coverage check *and* an error threshold |
 | D6 | Do all three machines give the **same numbers** from the same bag + seed? | Cross-machine check, Stage 4.1 | 🟡 same machine: yes (O2). Mac vs. reference laptop: identical noisy bag (seed 1), Condition 7 identical; Condition 8: 4.78 (Mac) vs. 4.80 / 4.94 cm (reference laptop, before / after the replay fix) — O5. **C and E differ even on one machine** (RTAB-Map timing, O7) → 4.1 checks A and D only |
 
 ## 5. Questions from what we noticed
@@ -106,8 +108,10 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
   after the obstacle moved on (or only partly cleared).
 - **So far:** one run, no added noise. Moving obstacles raise the error by ~40 % and the worst moment ~2.4×, but SLAM
   still stays within 10 cm of the truth.
-- **Still open:** where along the route the 9.14 cm happens (near which obstacle?); counting ghost cells against the true
-  map (D4, task 3.5); whether the fused configs (D, E) suffer less (C6).
+- **Counted (2026-12-10, task 3.5):** **228 ghost cells** (≈ 0.57 m²) inside the three areas where the cylinders circle,
+  0 in the static world (`results/A/dynamic/s0/map_check.png`). D (lidar + EKF) leaves the same amount (235), so the
+  better odometry doesn't clear them.
+- **Still open:** where along the route the 9.14 cm happens (near which obstacle?); whether the noisy seeds change it (C6).
 
 ### O4 — 2026-12-05 — The EKF makes the odometry better, so why is Config D's SLAM worse than Config A's on the clean bags? 🟡
 - **Seen (seed 0, no added noise; official runs on the reference laptop, 2026-12-05 — Condition 7 the same on Nikhil's Mac):**
@@ -160,7 +164,8 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
   - The score gate (every ground-truth pose recorded + a map saved) passes all four runs. A run can fail by
     **stopping** (C: scored only on the part before the loss, so the ATE even looks *better*: 5.2 cm on 30 % of the
     route) or by **drifting** (E). Task 3.5 needs a coverage check (`path_length_m` in `results.csv` already shows it)
-    *and* an error threshold (D5).
+    *and* an error threshold (D5). **Built 2026-12-10 (`map_metrics.py`):** < 95 % covered or > 2 m off = failed;
+    all four runs in the table above fail, all ten official runs pass.
   - C vs. E (C4) can't be answered yet: the camera odometry has to keep track through the turns first (3.4).
 - **Answered (2026-12-06, task 3.4): a replay bug, not the camera.** The bags hold every frame (3019 at 15 Hz), but
   RTAB-Map subscribed to the camera *best effort*, and DDS dropped ~80 % of the 1–2 MB images: its odometry saw only

@@ -14,7 +14,8 @@
 # 3. Replays the bag through the config's SLAM (launch/replay.launch.py, sync mode, -r 1): trajectories + map.
 #    The bag starts only once SLAM and the recorder are listening. A replay that missed any ground-truth message
 #    (started late, or stopped with Ctrl+C) or saved no map is not scored.
-# 4. Scores it (Code/evaluation/metrics.py): metrics.json with ATE (+ RPE), then rebuilds results/results.csv
+# 4. Scores it (Code/evaluation/metrics.py): metrics.json with ATE, RPE, map accuracy, ghost cells and the failure
+#    flag (map_metrics.py), then rebuilds results/results.csv
 #    (one row per run, Code/evaluation/collect_results.py).
 # A run whose metrics.json already exists is skipped (so an interrupted batch resumes); RERUN=1 forces it.
 # Seed 0 = the clean bag. Seeds 1-10 (noise injection, Stage 3.1) are not available yet.

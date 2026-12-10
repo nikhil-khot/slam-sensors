@@ -7,12 +7,13 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-06):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
+> **Where we are (2026-12-10):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
 > `bags-v1` (`bash Code/pipeline/fetch_bags.sh`); one command per run (`bash Code/pipeline/run_condition.sh static A 0`).
 > **Stage 3:** noise injection (3.1) ✅, custom EKF (3.2) ✅, lidar odometry (3.3) ✅ — **every config A–E runs, and every
 > seed-0 condition 1–10 has a result**. Camera pipeline (3.4) ✅: C and E track the whole route since a replay fix
-> (2026-12-06). Open: map accuracy, ghost cells and the failure flag (3.5, Michael) + the seed-0 summary (3.5, Alyssa,
-> #19). SLAM ATE static / dynamic: A 2.05 / 2.87 cm · B 14.4 / 12.8 · D 2.92 / 4.94 · C 32.2 / 46.6 · E 71.6 / 48.5 (C and E
+> (2026-12-06). Full evaluation (3.5) ✅: ATE, RPE, map accuracy, ghost cells and a failure flag on every run; seed-0
+> summary in [`results/summary_s0.md`](../results/summary_s0.md). **Stage 3 complete. Next: Stage 4** (planned Dec 2–8, not
+> started yet): seeds 1–10 in `run_condition.sh`, the freeze + cross-machine check (4.1), then the 100 runs (4.2). SLAM ATE static / dynamic: A 2.05 / 2.87 cm · B 14.4 / 12.8 · D 2.92 / 4.94 · C 32.2 / 46.6 · E 71.6 / 48.5 (C and E
 > vary from run to run) — every result in [`results/`](../results/)
 > ([`results.csv`](../results/results.csv): one row per run). Task-by-task status: [`Progress.md`](Progress.md).
 

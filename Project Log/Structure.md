@@ -48,9 +48,11 @@ EECE5550/
 │   │                                  replay.rviz (map + true vs. SLAM path)
 │   ├── evaluation/                    Scoring (Implementation Proposal 4.5)
 │   │   ├── pose_recorder.py           During a replay: traj_est.tum (SLAM pose at every scan), traj_gt.tum, traj_odom.tum
-│   │   ├── metrics.py                 ATE + RPE with evo -> metrics.json
+│   │   ├── metrics.py                 ATE + RPE with evo, + map accuracy / ghost cells / failure -> metrics.json
+│   │   ├── map_metrics.py             Map vs. true map (lab_layout.py), ghost cells, failure flag; --plot -> map_check.png
 │   │   ├── collect_results.py         All runs' metrics.json -> results/results.csv (one row per run; after every run)
-│   │   └── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
+│   │   ├── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
+│   │   └── summarize.py               Table of Conditions 1-10 + ATE bar chart for one seed, from results.csv (--seed N)
 │   ├── noise_injection/               Stage 3.1 (Nikhil): seeded sensor noise on a copy of an official bag (Python, venv)
 │   │   ├── README.md                  How to run it; the noise model with a source for every value; design decisions
 │   │   ├── inject_noise.py            <world> <seed> [--no-camera] [--scale k] -> ~/bags/noisy/... + noise.yaml
@@ -101,9 +103,11 @@ EECE5550/
 │   ├── Robot Sensors.png              One page: where each sensor sits on the Waffle, what it publishes, which config uses it
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners
 ├── results/                           Run results (made by run_condition.sh), one folder per run:
-│   ├── results.csv                    One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, commit)
+│   ├── results.csv                    One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, map, ghost cells, failed, commit)
+│   ├── summary_s0.md                  Seed-0 summary: table, figures, findings (preliminary: no added noise, one run each)
+│   ├── summary_s0_table.md / _ate.png Tables (trajectory; map + failure) + ATE bar chart, made by summarize.py --seed 0
 │   └── <config>/<world>/s<seed>/      e.g. A/static/s0 = Condition 1: metrics.json, run_info.yaml, map.pgm/.yaml,
-│                                        traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN). replay.log stays local
+│                                        traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN), plot.png (plot_run.py), map_check.png (map_metrics.py). replay.log stays local
 └── Deliverables/
     └── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
 ```

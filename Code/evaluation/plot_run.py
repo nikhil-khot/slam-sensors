@@ -20,6 +20,9 @@ from PIL import Image
 
 SURFACE, INK, INK2, GRID = '#fcfcfb', '#0b0b0b', '#52514e', '#e6e5e1'
 TRUTH, SLAM, ODOM = '#3a3a38', '#257de0', '#f47230'
+# The odometry each config gives SLAM (traj_odom.tum = pose_recorder's odom_topic for that config)
+ODOM_LABEL = {'A': 'Wheel odometry', 'B': 'Lidar odometry (rf2o)', 'C': 'Camera odometry (RTAB-Map)',
+              'D': 'EKF odometry (wheels + IMU)', 'E': 'EKF odometry (camera + IMU)'}
 
 
 def to_start_frame(traj, start_se3):
@@ -52,6 +55,8 @@ def read_map(run):
 def main(run):
     run = Path(run).expanduser()
     m = json.loads((run / 'metrics.json').read_text())
+    info = m.get('run_info', {})
+    odom_label = ODOM_LABEL.get(info.get('config'), 'Odometry')
     gt = file_interface.read_tum_trajectory_file(str(run / 'traj_gt.tum'))
     est = file_interface.read_tum_trajectory_file(str(run / 'traj_est.tum'))
     odo = file_interface.read_tum_trajectory_file(str(run / 'traj_odom.tum'))
@@ -75,7 +80,7 @@ def main(run):
         ax.set_xlim(extent[0] - 0.3, extent[1] + 0.3)
         ax.set_ylim(extent[2] - 0.3, extent[3] + 0.3)
     ax.plot(gx, gy, color=TRUTH, lw=2.6, label='True path (ground truth)', zorder=2)
-    ax.plot(ox_, oy_, color=ODOM, lw=1.6, ls=(0, (4, 3)), label='Wheel odometry (SLAM input)', zorder=3)
+    ax.plot(ox_, oy_, color=ODOM, lw=1.6, ls=(0, (4, 3)), label=f'SLAM input: {odom_label}', zorder=3)
     ax.plot(ex, ey, color=SLAM, lw=2.0, label='SLAM estimate', zorder=4)
     ax.plot(0, 0, marker='o', ms=8, mfc=SURFACE, mec=INK, mew=2, zorder=5)
     ax.annotate('start / finish', (0, 0), xytext=(0.15, -0.45), color=INK, fontsize=9)
@@ -88,7 +93,7 @@ def main(run):
 
     # --- error over time (one y-axis, cm)
     t0 = gt.timestamps[0]
-    ax2.plot(odo.timestamps - t0, err_o * 100, color=ODOM, lw=1.6, ls=(0, (4, 3)), label='Wheel odometry')
+    ax2.plot(odo.timestamps - t0, err_o * 100, color=ODOM, lw=1.6, ls=(0, (4, 3)), label=odom_label)
     ax2.plot(est.timestamps - t0, err_s * 100, color=SLAM, lw=2.0, label='SLAM estimate')
     ax2.set_xlabel('time since start (s, simulation)')
     ax2.set_ylabel('position error (cm)')
@@ -99,14 +104,13 @@ def main(run):
     ax2.legend(loc='upper left', frameon=False, fontsize=9, labelcolor=INK2)
     ax2.set_title('Position error over time', loc='left', color=INK, fontsize=11)
 
-    info = m.get('run_info', {})
     s = m['slam']
     title = (f"{info.get('world', '?')} world · Config {info.get('config', '?')} · seed {info.get('seed', '?')}"
              f"  —  SLAM ATE {s['ate_rmse_m'] * 100:.2f} cm RMSE")
     sub = (f"{s['path_length_m']:.1f} m route · {s['poses_compared']} SLAM poses · max error {s['ate_max_m'] * 100:.2f} cm"
            f" · RPE {s['rpe_trans_rmse_m_per_m'] * 100:.2f} cm/m")
     if 'odometry' in m:
-        sub += f" · wheel odometry alone: ATE {m['odometry']['ate_rmse_m'] * 100:.2f} cm"
+        sub += f" · {odom_label} alone: ATE {m['odometry']['ate_rmse_m'] * 100:.2f} cm"
     sub += f" · commit {info.get('commit', '?')}"
     fig.suptitle(title, x=0.01, ha='left', fontsize=13, color=INK, y=0.995)
     fig.text(0.01, 0.925, sub, ha='left', fontsize=9.5, color=INK2)
