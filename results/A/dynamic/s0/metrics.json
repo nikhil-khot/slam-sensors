@@ -33,5 +33,24 @@
     "poses_compared": 5858,
     "path_length_m": 22.464066061319862,
     "lost_poses_skipped": 0
+  },
+  "map": {
+    "occupied_cells": 1398,
+    "cell_size_m": 0.05,
+    "map_err_mean_cm": 3.250855531472322,
+    "map_precision_pct": 100.0,
+    "map_recall_pct": 91.64321890827237,
+    "ghost_cells": 228,
+    "ghost_area_m2": 0.5700000000000001,
+    "tolerance_m": 0.1,
+    "surface_samples": 3554
+  },
+  "failure": {
+    "failed": false,
+    "reasons": [],
+    "coverage_pct": 99.99313640517023,
+    "true_path_length_m": 22.461990554826308,
+    "min_coverage_pct": 95.0,
+    "max_error_m": 2.0
   }
 }

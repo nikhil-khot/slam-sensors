@@ -2,12 +2,14 @@
 """Seed summary: table of Conditions 1-10 + ATE bar chart, from results/results.csv (Issue #19; Stage 5 later reuses it).
 
   ~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0
-  ~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0 --plot-runs     # also plot.png in every run folder
+  ~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0 --plot-runs     # also plot.png + map_check.png
+                                                                                     # in every run folder
 
 Reads  results/results.csv            (written by collect_results.py: one row per run, distances in cm)
-Writes results/summary_s<seed>_table.md   markdown table, one row per condition
+Writes results/summary_s<seed>_table.md   two markdown tables (trajectory; map + failure), one row per condition
        results/summary_s<seed>_ate.png    SLAM ATE RMSE per config, static vs. dynamic (log scale)
-Every number is copied from results.csv; coverage = path_length_m / --route-m (the full scripted route, 22.46 m).
+Every number is copied from results.csv; coverage = coverage_pct (scored path / true path, metrics.py), or for older
+rows path_length_m / --route-m (the full scripted route, 22.46 m).
 Needs matplotlib only (--plot-runs also needs evo, i.e. the slam-eval venv).
 """
 import argparse
@@ -56,12 +58,26 @@ def table(rows, route_m):
             'Coverage (%)', 'Odometry ATE (cm)']
     lines = ['| ' + ' | '.join(head) + ' |', '|' + '|'.join(['---'] * len(head)) + '|']
     for r in rows:
+        coverage = num(r, 'coverage_pct')
         length = num(r, 'path_length_m')
-        coverage = None if length is None else 100.0 * length / route_m
+        if coverage is None and length is not None:
+            coverage = 100.0 * length / route_m
         lines.append('| ' + ' | '.join([
             r['condition'], f"{r['config']} ({CONFIG_NAMES.get(r['config'], '')})", r['world'],
             fmt(num(r, 'slam_ate_rmse_cm')), fmt(num(r, 'slam_ate_max_cm')), fmt(num(r, 'slam_rpe_rmse_cm_per_m')),
             r['slam_poses'], fmt(coverage, 1), fmt(num(r, 'odom_ate_rmse_cm'))]) + ' |')
+    return '\n'.join(lines) + '\n'
+
+
+def map_table(rows):
+    head = ['Cond.', 'Config', 'World', 'Map error (cm)', 'Cells on a true surface (%)', 'Surfaces mapped (%)',
+            'Ghost cells', 'Failed']
+    lines = ['| ' + ' | '.join(head) + ' |', '|' + '|'.join(['---'] * len(head)) + '|']
+    for r in rows:
+        lines.append('| ' + ' | '.join([
+            r['condition'], f"{r['config']} ({CONFIG_NAMES.get(r['config'], '')})", r['world'],
+            fmt(num(r, 'map_err_mean_cm')), fmt(num(r, 'map_precision_pct'), 1), fmt(num(r, 'map_recall_pct'), 1),
+            r.get('ghost_cells') or '-', r.get('failed') or '-']) + ' |')
     return '\n'.join(lines) + '\n'
 
 
@@ -108,7 +124,7 @@ def main():
     ap.add_argument('--plot-runs', action='store_true', help='also run plot_run.py on every run of this seed')
     a = ap.parse_args()
     rows = load(a.results, a.seed)
-    md = table(rows, a.route_m)
+    md = table(rows, a.route_m) + '\n' + map_table(rows)
     (a.results / f'summary_s{a.seed}_table.md').write_text(md)
     chart(rows, a.seed, a.results / f'summary_s{a.seed}_ate.png')
     print(md)
@@ -117,6 +133,8 @@ def main():
         for r in rows:
             run = a.results / r['config'] / r['world'] / f's{a.seed}'
             subprocess.run([sys.executable, str(Path(__file__).with_name('plot_run.py')), str(run)], check=False)
+            subprocess.run([sys.executable, str(Path(__file__).with_name('map_metrics.py')), str(run),
+                            '--plot', str(run / 'map_check.png')], check=False, stdout=subprocess.DEVNULL)
 
 
 if __name__ == '__main__':

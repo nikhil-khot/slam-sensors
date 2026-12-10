@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-10
 
 ---
 
@@ -18,9 +18,9 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **RMSE** (root mean square error) | One number for many errors: square each error, average, take the square root. Like an average, but big errors count more | The headline number for ATE. Next to it in `metrics.json`: **mean** (plain average, 1.88 cm), **median** (middle value) and **max** (worst moment, 3.78 cm) |
 | **RPE** (relative pose error) | How much error builds up over a fixed distance, no matter how much there was before — i.e. **drift** | Measured over every 1 m of the route, reported in cm per metre. Condition 1: **1.18 cm/m** |
 | **Drift** | Error that keeps growing, because each small mistake is added to the next one | Wheel odometry drifts (wheel slip, rounding); SLAM corrects it with the lidar map. Wheel odometry alone: ATE 3.78 cm vs. SLAM 2.05 cm |
-| **Map accuracy** *(planned, 3.5)* | How well the SLAM map matches the real room | SLAM's `map.pgm` compared cell by cell with a ground-truth map generated from `lab_layout.py` |
-| **Ghost obstacles** *(count: 3.5)* | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion. First seen in Condition 2's map (2026-12-03): black cells where the three cylinders moved |
-| **Failure** *(planned, 3.5)* | A run where SLAM loses track (error too large, map broken) | A yes/no flag per run → the *failure rate* per condition. Exact threshold set in Stage 3.5 |
+| **Map accuracy** | How well the SLAM map matches the real room | SLAM's `map.pgm` compared with the true map (walls + furniture from `lab_layout.py`, only faces that face open floor): **map error** = mean distance from an occupied cell to the nearest true surface; **cells on a true surface** = % within 10 cm; **surfaces mapped** = % of the true surfaces with an occupied cell within 10 cm (`map_metrics.py`, 3.5) |
+| **Ghost obstacles** | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion. First seen in Condition 2's map (2026-12-03): black cells where the three cylinders moved. Counted as **ghost cells**: occupied cells where a moving obstacle circles and no real surface is near (400 cells = 1 m²); Condition 2: 228 |
+| **Failure** | A run where SLAM loses track (error too large, map broken) | A yes/no flag per run → the *failure rate* per condition. **Failed** = SLAM's poses cover < 95 % of the true path (**coverage**: it stopped) or SLAM is ever > 2 m off (it drifted away); `map_metrics.py`, 3.5 |
 | **`metrics.json`** | The score file of one run | Written by `Code/evaluation/metrics.py` at the end of `run_condition.sh`: ATE (RMSE, mean, median, max), RPE, number of poses, path length, plus the run's commit, bag checksum and versions |
 | **`results.csv`** | A table with one row per run | `results/results.csv`: condition, config, world, seed, ATE (RMSE, mean, median, max), RPE, poses, odometry ATE, commit, date — rebuilt from every `metrics.json` after each run (`Code/evaluation/collect_results.py`). Easiest way to compare runs; Stage 5's statistics read it |
 | **evo** | Python tool for comparing trajectories | Computes ATE and RPE for us (`~/.venvs/slam-eval`, version 1.38.0) |

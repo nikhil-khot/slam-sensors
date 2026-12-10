@@ -18,11 +18,17 @@ WORLDS = ('static', 'dynamic')
 COLUMNS = ['condition', 'config', 'world', 'seed',
            'slam_ate_rmse_cm', 'slam_ate_mean_cm', 'slam_ate_median_cm', 'slam_ate_max_cm',
            'slam_rpe_rmse_cm_per_m', 'slam_rpe_mean_cm_per_m', 'slam_poses', 'path_length_m',
-           'odom_ate_rmse_cm', 'odom_ate_max_cm', 'commit', 'date', 'machine']
+           'odom_ate_rmse_cm', 'odom_ate_max_cm',
+           'map_err_mean_cm', 'map_precision_pct', 'map_recall_pct', 'ghost_cells', 'coverage_pct', 'failed',
+           'commit', 'date', 'machine']
 
 
 def cm(value):
     return '' if value is None else f'{value * 100:.3f}'
+
+
+def num(value, digits):
+    return '' if value is None else f'{value:.{digits}f}'
 
 
 def row(metrics_file):
@@ -30,7 +36,7 @@ def row(metrics_file):
     info = m.get('run_info', {})
     seed_dir, world_dir, config_dir = metrics_file.parent, metrics_file.parent.parent, metrics_file.parent.parent.parent
     config, world, seed = config_dir.name, world_dir.name, int(seed_dir.name.lstrip('s'))
-    slam, odom = m.get('slam', {}), m.get('odometry', {})
+    slam, odom, mp, fail = m.get('slam', {}), m.get('odometry', {}), m.get('map', {}), m.get('failure', {})
     condition = 2 * CONFIGS.index(config) + 1 + WORLDS.index(world) if config in CONFIGS and world in WORLDS else ''
     return {
         'condition': condition, 'config': config, 'world': world, 'seed': seed,
@@ -41,6 +47,10 @@ def row(metrics_file):
         'slam_poses': slam.get('poses_compared', ''),
         'path_length_m': f"{slam['path_length_m']:.2f}" if 'path_length_m' in slam else '',
         'odom_ate_rmse_cm': cm(odom.get('ate_rmse_m')), 'odom_ate_max_cm': cm(odom.get('ate_max_m')),
+        'map_err_mean_cm': num(mp.get('map_err_mean_cm'), 3), 'map_precision_pct': num(mp.get('map_precision_pct'), 1),
+        'map_recall_pct': num(mp.get('map_recall_pct'), 1), 'ghost_cells': mp.get('ghost_cells', ''),
+        'coverage_pct': num(fail.get('coverage_pct'), 1),
+        'failed': '' if 'failed' not in fail else ('yes' if fail['failed'] else 'no'),
         'commit': info.get('commit', ''), 'date': info.get('date', ''), 'machine': info.get('machine', ''),
     }
 
