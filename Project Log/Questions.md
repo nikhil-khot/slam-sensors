@@ -5,7 +5,7 @@ the ones coming up in the next stages, and new ones we notice along the way. Eac
 (which configs / conditions, which score, which stage) and **what we know so far**. Words: [`Terms.md`](Terms.md) ·
 stages: [`Stages.md`](Stages.md) · status: [`Progress.md`](Progress.md).
 
-Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-06
+Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-10
 
 Conditions (proposal Table I): A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (static / dynamic world).
 
@@ -39,6 +39,8 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 - Figures (Stage 5.1): bar charts of mean ± std per condition, error over time along the route, map overlays.
 
 ## 2. Core questions (Level 2)
+
+Seed-0 results for every condition, with findings per question: [`results/summary_s0.md`](../results/summary_s0.md) (preliminary: no added noise, one run per condition).
 
 | # | Question | How we answer it | Status — what we know so far |
 |---|---|---|---|

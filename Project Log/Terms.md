@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-07
 
 ---
 
@@ -59,6 +59,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | Term | What it means | In this project |
 |---|---|---|
 | **TurtleBot3 Waffle** | A small two-wheeled research robot | Our simulated robot: ROBOTIS's body and meshes, with **our** sensor and Gazebo definitions (`Code/tb3_slam_description/urdf/waffle_slam.urdf.xacro`) |
+| **URDF** (Unified Robot Description Format) | An XML file format used in robotics, especially with ROS and ROS 2, to describe a robot's physical structure, movement, and appearance. It models a robot as a tree of rigid parts (**links**: body, wheels, sensors) connected by **joints**, so simulators, visualizers, and motion planners can understand how the robot is built. **Xacro** is a shorter way to write one, with variables and reusable blocks; it gets expanded into a plain URDF | Ours is `Code/tb3_slam_description/urdf/waffle_slam.urdf.xacro`, the file that says where each sensor sits on the robot. Gazebo spawns the robot from it; `robot_state_publisher` reads it to publish the sensor positions as TF, in the simulation and in every replay |
 | **Lidar** | Spins a laser and measures the distance to whatever each beam hits | `/scan`: 360 beams, 5 Hz, 0.12–3.5 m, mounted 13 cm high (sees only things at that height). Configs A, B, D |
 | **IMU** | Measures turning rate (gyroscope) and acceleration (accelerometer) | `/imu`, 200 Hz, at the robot's centre. Fused by the EKF (D, E) |
 | **Gyro bias** | A gyroscope's constant offset: it reports turning even when standing still, so the heading drifts | Drawn per seed in the noisy bags (3.1); our EKF estimates it as part of its state, `robot_localization` can't |
