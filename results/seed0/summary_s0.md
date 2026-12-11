@@ -62,7 +62,7 @@ Reproduce both tables, the chart and every run's `plot.png` + `map_check.png` wi
 
 ## Findings
 
-1. **Wheels help lidar SLAM a lot (A vs. B; [Questions](../Project%20Log/Questions.md) C2).** With the same lidar and
+1. **Wheels help lidar SLAM a lot (A vs. B; [Questions](../../Project%20Log/Questions.md) C2).** With the same lidar and
    SLAM, A (lidar + wheels) is 2.05 / 2.87 cm off, B (lidar only) 14.4 / 12.8 cm: **4–7× worse**. B's own lidar
    odometry (rf2o) is 47.8 / 94.6 cm off, against 3.78 cm for the wheels. On the noisy seeds the wheels slip too, so
    Stage 4 decides how much of this holds.
@@ -115,5 +115,5 @@ tilts away, so the error grows to ~1.3 m at the end.
 
 ![Condition 6: Config C, dynamic](C/dynamic/s0/plot.png)
 
-Every run's pictures: `results/<config>/<world>/s0/plot.png` (map + paths + error over time), `map_check.png` (map
+Every run's pictures: `results/seed0/<config>/<world>/s0/plot.png` (map + paths + error over time), `map_check.png` (map
 vs. true map, ghost cells) and `rviz.png` (RViz2).

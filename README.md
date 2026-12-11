@@ -79,7 +79,7 @@ below and `Code/setup/README.md` step 3). The sensor notes (Stage 0.3) are writt
 | [`Project Log/Structure.md`](Project%20Log/Structure.md) | What every folder and file is for |
 | [`Project Log/Terms.md`](Project%20Log/Terms.md) | Glossary: ATE, RMSE, RPE, bags, seeds, configs, SLAM terms — and what each means in this project |
 | [`Project Log/Questions.md`](Project%20Log/Questions.md) | What we're trying to find out: the proposal's questions, upcoming design questions, things we noticed |
-| [`results/`](results/) | Run results: [`results.csv`](results/results.csv) = one row per run (compare runs here), plus one folder per config / world / seed, e.g. `results/A/static/s0/`: `metrics.json` (ATE, RPE), map, true / SLAM / odometry paths, RViz2 screenshot. Seed 0 (clean bag) now; seeds 1–10 in Stage 4 |
+| [`results/`](results/) | Run results in two sets: [`seed0/`](results/seed0/) (clean bags, one development run per condition) and `seeds1-10/` (the 100 official runs, Stage 4). Each has a `results.csv` = one row per run (compare runs here), plus one folder per config / world / seed, e.g. `results/seed0/A/static/s0/`: `metrics.json` (ATE, RPE), map, true / SLAM / odometry paths, RViz2 screenshot. Seed 0 (clean bag) now; seeds 1–10 in Stage 4 |
 | [`Deliverables/`](Deliverables/) | Proposal (later: report, slides) |
 
 ## The official dataset: two rosbags, recorded once
@@ -122,9 +122,9 @@ the recording machine. Any fast member *could* do it — what matters is that it
    identical input — which is what lets us say the differences come from the sensors alone.
 3. **The noise is ours, and it's seeded.** Wheel slip, Gaussian noise and IMU bias are added *after* recording
    from a fixed random seed, so all 10 seeds per condition are reproducible on any machine.
-4. **Everyone can contribute.** Replaying bags is quick and gives the same input on every team machine (the M2's
-   VM included, where live simulation is slow), so the 100 runs (conditions 1–10 × 10 seeds) can be split
-   across the team.
+4. **Anyone can check a result.** Replaying bags gives the same input on every team machine (the Mac VM included,
+   where live simulation is slow), so any run can be repeated on any laptop. The 100 official runs (conditions
+   1–10 × 10 seeds) all run on one machine, mic0430's laptop (see *Why freeze the setup*).
 
 ### How a result is produced
 
@@ -134,43 +134,42 @@ official bag ──> seeded noise injection ──> EKF (Configs D/E/F) ──> 
 ```
 
 One run = one command, e.g. Condition 1 (Config A, static world): `RVIZ=true bash Code/pipeline/run_condition.sh static A 0`
-(~3.5 min; no Gazebo — the bag is played back). Everything the run produces goes to [`results/`](results/)`A/static/s0/`
+(~3.5 min; no Gazebo — the bag is played back). Everything the run produces goes to [`results/seed0/`](results/seed0/)`A/static/s0/`
 (scores in `metrics.json`, the map, the three paths, and the RViz2 screenshot `rviz.png`). This is what RViz2 shows when the
 bag ends:
 
-![Condition 1 replay in RViz2: slam_toolbox's map of the lab with the true and estimated paths](results/A/static/s0/rviz.png)
+![Condition 1 replay in RViz2: slam_toolbox's map of the lab with the true and estimated paths](results/seed0/A/static/s0/rviz.png)
 
 - **The map** is built by slam_toolbox from the lidar alone: **light grey** = seen and empty, **black edges** = walls and
   furniture the lidar hit, **dark grey** = never seen (outside the room, inside solid furniture, and small gaps beside the
   route — see [`Questions.md`](Project%20Log/Questions.md) O1). Orange dots = the last lidar scan.
 - **Green** = the true path (ground truth), **red** = where SLAM thought the robot was. They overlap almost everywhere:
   the SLAM estimate stays within 3.8 cm of the truth (**ATE 2.05 cm**; wheel odometry alone: 3.78 cm).
-- **Dynamic world** (Condition 2, `run_condition.sh dynamic A 0`): [`results/A/dynamic/s0/rviz.png`](results/A/dynamic/s0/rviz.png)
+- **Dynamic world** (Condition 2, `run_condition.sh dynamic A 0`): [`results/seed0/A/dynamic/s0/rviz.png`](results/seed0/A/dynamic/s0/rviz.png)
   — the moving obstacles leave **ghost obstacles** (black scribbles) in the map; ATE 2.87 cm. All runs side by side:
-  [`results/results.csv`](results/results.csv).
+  [`results/seed0/results.csv`](results/seed0/results.csv).
 - Words like ATE and RMSE: [`Terms.md`](Project%20Log/Terms.md).
 
-### Why benchmark the machines before splitting the work?
+### Why freeze the setup before the 100 runs?
 
-Using the same two bags removes all *simulation* differences — but the *processing* still runs on three different
-computers (two Windows laptops and an M2 Mac VM), and a few things could still differ:
+All 100 official runs run on **one machine**, mic0430's laptop, so a difference between two configs can't come from
+*whose laptop ran it* (a slower machine, another CPU, one updated package). Before they start, everything a number
+depends on is frozen:
 
-- **SLAM runs in real time.** slam_toolbox and RTAB-Map process the bag as it plays; a slower machine can skip or
-  delay scans and build a slightly different map.
-- **Different hardware.** x86 vs. ARM CPUs and different graphics drivers can round numbers slightly differently.
-- **Different software versions.** One package updated on one laptop but not another silently changes results.
+1. **Code:** the git tag `v1.0-runs`. Every run also records its commit in `run_info.yaml`.
+2. **Software:** ROS 2 and Gazebo packages held at the versions in `Code/setup/reference_env.txt`.
+3. **Data:** the two official bags (release `bags-v1`, checksums in `Code/pipeline/datasets.yaml`) and seeded noise:
+   the same seed gives a byte-identical noisy bag on any machine.
 
-If any of these mattered, a difference between two configs might come from *whose laptop ran it* instead of from
-the sensors — and the whole comparison would be meaningless. So, once, before the 100 runs are shared out:
+The laptop then runs a small test (Condition 1 + Condition 7, seed 1) **3 times** to check it gets the same numbers
+every time.
 
-1. The reference machine runs a small test (Condition 1 + Condition 7, seed 1, on the official bag) **3 times** to
-   measure its own run-to-run spread.
-2. Every other machine runs the **same test once**.
-3. We compare: the noisy data (must be **identical**), the EKF trajectory (difference **≈ 0**), and ATE / RPE /
-   map accuracy (within the reference machine's own spread).
-
-**If they match**, any run can be done on any machine and everyone's results can be pooled. **If they don't**, the
-step that differs runs on one machine only. Either way, every number in the report is trustworthy.
+**Anyone can re-run any result on their own machine** from the tag, with one command
+(`bash Code/pipeline/run_condition.sh <world> <config> <seed>`). A spot check already matched across machines: the
+Mac VM made a byte-identical noisy bag for seed 1 and the same Condition 7 result. The camera configs (C, E) are the
+exception: RTAB-Map's result changes slightly from run to run on any machine, so their numbers come with a spread.
+We first planned to split the runs across the three laptops after a cross-machine check; with one machine doing all
+of them, that check isn't needed.
 
 ## Team workflow
 

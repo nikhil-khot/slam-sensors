@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Seed summary: table of Conditions 1-10 + ATE bar chart, from results/results.csv (Issue #19; Stage 5 later reuses it).
+"""Seed summary: table of Conditions 1-10 + ATE bar chart, from a set's results.csv (Issue #19; Stage 5 later reuses it).
 
   ~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0
   ~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0 --plot-runs     # also plot.png + map_check.png
                                                                                      # in every run folder
 
-Reads  results/results.csv            (written by collect_results.py: one row per run, distances in cm)
-Writes results/summary_s<seed>_table.md   two markdown tables (trajectory; map + failure), one row per condition
-       results/summary_s<seed>_ate.png    SLAM ATE RMSE per config, static vs. dynamic (log scale)
+Set:   results/seed0/ for seed 0, results/seeds1-10/ for seeds 1-10 (--results to choose another folder)
+Reads  <set>/results.csv            (written by collect_results.py: one row per run, distances in cm)
+Writes <set>/summary_s<seed>_table.md   two markdown tables (trajectory; map + failure), one row per condition
+       <set>/summary_s<seed>_ate.png    SLAM ATE RMSE per config, static vs. dynamic (log scale)
 Every number is copied from results.csv; coverage = coverage_pct (scored path / true path, metrics.py), or for older
 rows path_length_m / --route-m (the full scripted route, 22.46 m).
 Needs matplotlib only (--plot-runs also needs evo, i.e. the slam-eval venv).
@@ -119,10 +120,12 @@ def chart(rows, seed, path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--seed', type=int, default=0)
-    ap.add_argument('--results', type=Path, default=REPO / 'results')
+    ap.add_argument('--results', type=Path, help='result set folder (default: results/seed0 or results/seeds1-10)')
     ap.add_argument('--route-m', type=float, default=22.46, help='length of the full scripted route (m)')
     ap.add_argument('--plot-runs', action='store_true', help='also run plot_run.py on every run of this seed')
     a = ap.parse_args()
+    if a.results is None:
+        a.results = REPO / 'results' / ('seed0' if a.seed == 0 else 'seeds1-10')
     rows = load(a.results, a.seed)
     md = table(rows, a.route_m) + '\n' + map_table(rows)
     (a.results / f'summary_s{a.seed}_table.md').write_text(md)

@@ -41,7 +41,8 @@ EECE5550/
 │   │   ├── record_official.sh         Records the two official bags once (reference laptop), checksums, release files
 │   │   ├── fetch_bags.sh              Everyone: download GitHub release bags-v1 -> ~/bags/official, verify SHA-256
 │   │   ├── datasets.yaml              The official bags: commit, release, SHA-256, size, duration (written by record_official.sh)
-│   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in results/
+│   │   ├── run_condition.sh           One run: <world> <config> <seed> -> checksum, replay, metrics.json in results/seed0 or seeds1-10
+│   │   ├── run_seeds.sh               The 100 official runs (Stage 4.2): one seed at a time -- noisy bags, 10 conditions, delete bags
 │   │   ├── launch/replay.launch.py    Replay a bag through a config's SLAM (A–E): robot model + odometry + SLAM + recorder
 │   │   ├── wait_for_subscribers.py    Used by the replay: the bag starts only once SLAM and the recorder are listening
 │   │   └── config/                    slam_toolbox_sync.yaml (A/B/D/F), rtabmap.yaml (C/E), ekf_standin.yaml (E, robot_localization),
@@ -50,7 +51,7 @@ EECE5550/
 │   │   ├── pose_recorder.py           During a replay: traj_est.tum (SLAM pose at every scan), traj_gt.tum, traj_odom.tum
 │   │   ├── metrics.py                 ATE + RPE with evo, + map accuracy / ghost cells / failure -> metrics.json
 │   │   ├── map_metrics.py             Map vs. true map (lab_layout.py), ghost cells, failure flag; --plot -> map_check.png
-│   │   ├── collect_results.py         All runs' metrics.json -> results/results.csv (one row per run; after every run)
+│   │   ├── collect_results.py         All runs' metrics.json -> results/seed0/results.csv (one row per run; after every run)
 │   │   ├── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
 │   │   └── summarize.py               Table of Conditions 1-10 + ATE bar chart for one seed, from results.csv (--seed N)
 │   ├── noise_injection/               Stage 3.1 (Nikhil): seeded sensor noise on a copy of an official bag (Python, venv)
@@ -102,12 +103,16 @@ EECE5550/
 │   ├── Questions.md                   What we're trying to find out: proposal questions, upcoming design questions, observations
 │   ├── Robot Sensors.png              One page: where each sensor sits on the Waffle, what it publishes, which config uses it
 │   └── Implementation Proposal.pdf    How we build it: architecture, same workspace on every machine, pipeline, stages + owners
-├── results/                           Run results (made by run_condition.sh), one folder per run:
-│   ├── results.csv                    One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, map, ghost cells, failed, commit)
-│   ├── summary_s0.md                  Seed-0 summary: table, figures, findings (preliminary: no added noise, one run each)
-│   ├── summary_s0_table.md / _ate.png Tables (trajectory; map + failure) + ATE bar chart, made by summarize.py --seed 0
-│   └── <config>/<world>/s<seed>/      e.g. A/static/s0 = Condition 1: metrics.json, run_info.yaml, map.pgm/.yaml,
-│                                        traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN), plot.png (plot_run.py), map_check.png (map_metrics.py). replay.log stays local
+├── results/                           Run results (made by run_condition.sh), two sets with the same layout:
+│   ├── seed0/                         Clean bags (seed 0): one development run per condition, Stages 2-3
+│   │   ├── results.csv                One row per run (condition, config, world, seed, ATE, RPE, odometry ATE, map, ghost cells, failed, commit)
+│   │   ├── summary_s0.md              Seed-0 summary: tables, figures, findings (preliminary: no added noise, one run each)
+│   │   ├── summary_s0_table.md / _ate.png  Tables (trajectory; map + failure) + ATE bar chart, made by summarize.py --seed 0
+│   │   └── <config>/<world>/s0/       e.g. A/static/s0 = Condition 1: metrics.json, run_info.yaml, map.pgm/.yaml,
+│   │                                    traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN), plot.png (plot_run.py),
+│   │                                    map_check.png (map_metrics.py). replay.log stays local
+│   └── seeds1-10/                     The 100 official runs (Stage 4.2, noisy seeds 1-10, run_seeds.sh): results.csv +
+│                                        <config>/<world>/s<seed>/ with the same files (no rviz.png: headless)
 └── Deliverables/
     └── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
 ```
@@ -163,6 +168,6 @@ Team:               git pull ──> edit in your working copy ──> colcon bu
 
 | Path | Purpose | Progress task |
 |---|---|---|
-| `Code/benchmark/` | Cross-machine check (same bag + seed → same numbers) | 4.1 |
+| `Code/benchmark/` | Repeat check (same bag + seed, 3× → same numbers) | 4.1 |
 
 *Update this file whenever folders or files are added, moved or removed.*
