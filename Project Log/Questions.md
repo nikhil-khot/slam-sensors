@@ -5,7 +5,7 @@ the ones coming up in the next stages, and new ones we notice along the way. Eac
 (which configs / conditions, which score, which stage) and **what we know so far**. Words: [`Terms.md`](Terms.md) ·
 stages: [`Stages.md`](Stages.md) · status: [`Progress.md`](Progress.md).
 
-Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-10
+Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-11
 
 Conditions (proposal Table I): A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (static / dynamic world).
 
@@ -22,7 +22,7 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
 ### What outcome we study, and why 10 seeds
 
 - **Per run** (one condition × one seed): the five scores — ATE, RPE, map accuracy, ghost obstacles (dynamic world),
-  failure yes/no. One row per run in [`results/results.csv`](../results/results.csv).
+  failure yes/no. One row per run in [`results/seed0/results.csv`](../results/seed0/results.csv).
 - **Why seeds:** from Stage 3.1 every run gets realistic sensor errors (wheel slip, Gaussian noise, IMU bias) drawn from
   a random generator. One draw can be lucky or unlucky, so one run per condition could make a config look better or
   worse by chance. **10 seeds = 10 different, repeatable draws** (same seed → identical noise on every machine).
@@ -33,21 +33,21 @@ Answered by Level 2: conditions 1–10 × 10 noise seeds, every run scored at th
   seed by seed — the difference per seed, its average (% better or worse), and a **paired test** (t-test or Wilcoxon)
   for whether it's bigger than chance. Outcome: *better*, *no real difference*, or *worse*, for each question.
 - **Why 10 and not more:** the uncertainty of an average shrinks with √n; 10 gives a usable mean ± std and enough pairs
-  for the test, and 10 conditions × 10 seeds = 100 runs × ~3.5 min ≈ 6 h, split across the three laptops (100 seeds
-  would be ~60 h).
+  for the test, and 10 conditions × 10 seeds = 100 runs × ~3.5 min ≈ 6 h, all on the reference laptop (2026-12-10; first planned to be split across the
+  three laptops; 100 seeds would be ~60 h).
 - **Seed 0** (the clean bag, no added noise) is for building and checking each config — not part of the final numbers.
 - Figures (Stage 5.1): bar charts of mean ± std per condition, error over time along the route, map overlays.
 
 ## 2. Core questions (Level 2)
 
-Seed-0 results for every condition, with findings per question: [`results/summary_s0.md`](../results/summary_s0.md) (preliminary: no added noise, one run per condition).
+Seed-0 results for every condition, with findings per question: [`results/seed0/summary_s0.md`](../results/seed0/summary_s0.md) (preliminary: no added noise, one run per condition).
 
 | # | Question | How we answer it | Status — what we know so far |
 |---|---|---|---|
-| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covered only 80 % / 30 % of the route because of a replay bug (O6, fixed 2026-12-06). **Official re-run with the fix: C 32.2 / 46.6 cm, whole route** → on the clean bag the lidar (B) is 2–4× more accurate than the camera (C). C varies run to run (O7), but not by enough to change this **Maps (2026-12-10, 3.5):** B 7.2 / 6.7 cm mean error, 72 / 80 % of its cells on a true surface vs. C 14.5 / 27.2 cm, 47 / 32 % — the lidar map is better too ([`summary_s0.md`](../results/summary_s0.md)) |
+| C1 | **Lidar alone vs. camera alone** — which gives the better trajectory and map? | B vs. C (conditions 3 vs. 5, 4 vs. 6): ATE, RPE, map accuracy | 🟡 Seed 0: B 14.4 / 12.8 cm (whole route) vs. C 17.0 / 5.2 cm — but C covered only 80 % / 30 % of the route because of a replay bug (O6, fixed 2026-12-06). **Official re-run with the fix: C 32.2 / 46.6 cm, whole route** → on the clean bag the lidar (B) is 2–4× more accurate than the camera (C). C varies run to run (O7), but not by enough to change this **Maps (2026-12-10, 3.5):** B 7.2 / 6.7 cm mean error, 72 / 80 % of its cells on a true surface vs. C 14.5 / 27.2 cm, 47 / 32 % — the lidar map is better too ([`summary_s0.md`](../results/seed0/summary_s0.md)) |
 | C2 | Does **wheel odometry** help lidar SLAM, compared with lidar alone? | A vs. B (1 vs. 3, 2 vs. 4) | 🟡 Clean bag (seed 0): **yes, a lot** — A 2.05 / 2.87 cm vs. B (lidar only, rf2o) **14.4 / 12.8 cm** static / dynamic; drift 1.18 / 1.40 vs. 2.98 / 11.5 cm/m. rf2o's odometry alone: 47.8 / 94.6 cm vs. the wheels' 3.78 cm. The noisy seeds (Stage 4) decide, since there the wheels slip too |
-| C3 | Does **EKF fusion of wheel odometry + IMU** improve lidar SLAM over raw wheel odometry? | D vs. A (7 vs. 1, 8 vs. 2), on noisy data (seeds 1–10). Also at the odometry level: EKF output vs. raw `/odom` | 🟡 Odometry level, noisy static seeds 1–5: raw `/odom` ATE 82.4 cm → EKF **15.3 cm** (2026-12-05). SLAM on the clean bag: D is *worse* than A (2.92 vs. 2.05 cm static, 4.94 vs. 2.87 dynamic) — O4. The answer comes from seeds 1–10 (Stage 4) |
-| C4 | Does the **IMU help camera SLAM**? | E vs. C (9 vs. 5, 10 vs. 6) | 🟡 Seed 0 (2026-12-05/06): E is *worse* than C (81 vs. 17 cm static, 4.7 m vs. 5 cm dynamic), but only because the camera odometry fails in the turns: C then stops (part of the route scored), E carries on with the IMU and drifts (O6). That was a replay bug (O6, fixed 2026-12-06). With the fix: official runs E 71.6 / 48.5 cm vs. C 32.2 / 46.6 cm — but a rehearsal had E 18.9 vs. C 41.9 cm static. **One run per condition can't answer it**: E static alone gave 19, 45 and 72 cm (O7). Needs several runs per condition or the noisy seeds (Stage 4) |
+| C3 | Does **EKF fusion of wheel odometry + IMU** improve lidar SLAM over raw wheel odometry? | D vs. A (7 vs. 1, 8 vs. 2), on noisy data (seeds 1–10). Also at the odometry level: EKF output vs. raw `/odom` | 🟡 Odometry level, noisy static seeds 1–5: raw `/odom` ATE 82.4 cm → EKF **15.3 cm** (2026-12-05). SLAM on the clean bag: D is *worse* than A (2.92 vs. 2.05 cm static, 4.94 vs. 2.87 dynamic) — O4. The answer comes from seeds 1–10 (Stage 4) **Seed-1 rehearsal (2026-12-11, not official):** D 2.36 / 10.57 cm vs. A 4.28 / 14.96 cm — D ahead on noisy data (O8) |
+| C4 | Does the **IMU help camera SLAM**? | E vs. C (9 vs. 5, 10 vs. 6) | 🟡 Seed 0 (2026-12-05/06): E is *worse* than C (81 vs. 17 cm static, 4.7 m vs. 5 cm dynamic), but only because the camera odometry fails in the turns: C then stops (part of the route scored), E carries on with the IMU and drifts (O6). That was a replay bug (O6, fixed 2026-12-06). With the fix: official runs E 71.6 / 48.5 cm vs. C 32.2 / 46.6 cm — but a rehearsal had E 18.9 vs. C 41.9 cm static. **One run per condition can't answer it**: E static alone gave 19, 45 and 72 cm (O7). Needs several runs per condition or the noisy seeds (Stage 4) **Official runs (decided 2026-12-11):** E uses `robot_localization` (the standard ROS EKF), not our custom EKF — so C4 is answered for a standard EKF |
 | C5 | **What does the IMU contribute?** (the proposal asks for a written analysis) | D − A and E − C, per world; which error it reduces (heading drift in turns?) | ⬜ Stage 5 |
 | C6 | **How much do moving obstacles hurt each configuration?** | Each config static vs. dynamic (odd vs. even condition): ATE/RPE increase, **ghost obstacles**, failures | 🟡 Config A, clean bag: ATE 2.05 → **2.87 cm**, worst moment 3.78 → 9.14 cm, ghost obstacles visible at all 3 obstacles (O3). Config D: 2.92 → **4.94 cm** (O4). Config B: 14.4 → 12.8 cm, but the worst moment 20 → 48 cm and drift 3.0 → 11.5 cm/m (the moving cylinders disturb the scan-to-scan odometry most). C (official, 2026-12-06): 32.2 → 46.6 cm; E 71.6 → 48.5 cm — within E's run-to-run spread (O7), so no conclusion for the camera configs from one run. Seeds 1–10: Stage 4 **Ghost cells (2026-12-10, 3.5):** A 228, B 227, D 235 in the dynamic world (≈ 0.57 m² each), 0 static — the same whatever the odometry; C 4, E 8, but their maps show only 23–38 % of the room |
 | C7 | Are the differences **real or noise**? | 10 seeds per condition; paired tests on the same seeds (Stage 5) — see *What outcome we study* above | ⬜ |
@@ -58,7 +58,6 @@ Seed-0 results for every condition, with findings per question: [`results/summar
 |---|---|---|---|
 | X1 | Does **full fusion** (lidar + EKF of wheel, IMU and camera visual odometry) beat lidar + wheel + IMU? | F vs. D (11 vs. 7, 12 vs. 8) | ⬜ |
 | X2 | How do the configs cope with **obstacles moving randomly** and with a **long corridor** (few features along the way)? | New bag(s), Config A + D re-run (6.2) | ⬜ |
-| X3 | Can an **ultrasonic sensor** detect close obstacles the others miss? | Added to the robot, evaluated separately from localization (6.3) | ⬜ |
 | X4 | **At what noise level does fusion start to matter?** | Noise ×0.5, ×1, ×2, ×4 for A vs. D: where the ATE curves cross (6.4) | ⬜ |
 | X5 | Do **realistic walking people** hurt SLAM more than simple moving cylinders? | The lidar (13 cm high) sees two moving legs instead of one solid cylinder; the camera sees a whole moving person. Third bag with animated people on the same route, Config A + D (+ C) re-run, compared with the cylinder world: ATE, ghost cells (6.5) | ⬜ |
 
@@ -66,12 +65,12 @@ Seed-0 results for every condition, with findings per question: [`results/summar
 
 | # | Question | Where it gets decided | Status |
 |---|---|---|---|
-| D1 | What noise is **realistic**: how much wheel slip, which Gaussian noise levels, how big an IMU bias? | Noise model, Stage 3.1 (Nikhil) — values need a source (datasheets / papers) | 🟡 Model in `Code/noise_injection/README.md`, every value with its source (Implementation Proposal, stock TurtleBot3 simulation, LDS-01 datasheet). Open: slip direction and lidar σ (1 cm vs. the datasheet's ±5 % beyond 0.5 m) |
+| D1 | What noise is **realistic**: how much wheel slip, which Gaussian noise levels, how big an IMU bias? | Noise model, Stage 3.1 (Nikhil) — values need a source (datasheets / papers) | ✅ Model in `Code/noise_injection/README.md`, every value with its source (Implementation Proposal, stock TurtleBot3 simulation, LDS-01 datasheet). **Decided 2026-12-11:** slip direction and lidar σ kept as they are (1 cm vs. the datasheet's ±5 % beyond 0.5 m), reported as limitations; stronger noise = the noise sweep (6.4) |
 | D2 | How do we build the **true map** to score map accuracy against? | Stage 3.5: from `lab_layout.py` (the world's single source), at the lidar's height (13 cm) | ⬜ |
 | D3 | How do we count **unknown cells** (never seen) in map accuracy — as missing, or ignore them? | Stage 3.5 — see O1: the lidar map always has some unknown cells inside the room | ⬜ |
 | D4 | What exactly is a **ghost obstacle**? | Stage 3.5: cells marked solid in the SLAM map that are free in the true map, in the dynamic world | ✅ **Decided 2026-12-10 (3.5, `map_metrics.py`):** an occupied cell inside the area a moving obstacle covers (its circle path + body radius + 10 cm) and more than 10 cm from any real surface. Counted in both worlds: in the static world it shows map error near those areas, not ghosts (B: 13 cells). Seed 0, dynamic: A 228, B 227, D 235 cells (≈ 0.57 m²), C 4, E 8 (O3, C6) |
 | D5 | When does a run count as a **failure**? | Stage 3.5: an ATE or map threshold, fixed before the 100 runs | ✅ **Decided 2026-12-10 (3.5, `map_metrics.py`): failed = SLAM's poses cover < 95 % of the true path, or SLAM is ever > 2 m off.** All 10 official seed-0 runs pass (worst E static, 1.45 m); the four broken camera runs from before the fix all fail. Earlier: O6: a run can fail by **stopping** (C: no SLAM pose after the camera loses track, yet the run is scored on what's left) or by **drifting** (E: whole route, metres off) → needs a coverage check *and* an error threshold |
-| D6 | Do all three machines give the **same numbers** from the same bag + seed? | Cross-machine check, Stage 4.1 | 🟡 same machine: yes (O2). Mac vs. reference laptop: identical noisy bag (seed 1), Condition 7 identical; Condition 8: 4.78 (Mac) vs. 4.80 / 4.94 cm (reference laptop, before / after the replay fix) — O5. **C and E differ even on one machine** (RTAB-Map timing, O7) → 4.1 checks A and D only |
+| D6 | Do all three machines give the **same numbers** from the same bag + seed? | Cross-machine check, Stage 4.1 | ✅ **Not needed any more (2026-12-10):** all 100 runs on the reference laptop; the freeze lets anyone re-run a result. What we have: same machine: yes (O2). Mac vs. reference laptop: identical noisy bag (seed 1), Condition 7 identical; Condition 8: 4.78 (Mac) vs. 4.80 / 4.94 cm (reference laptop, before / after the replay fix) — O5. **C and E differ even on one machine** (RTAB-Map timing, O7) → 4.1 checks A and D only |
 
 ## 5. Questions from what we noticed
 
@@ -99,7 +98,7 @@ Seed-0 results for every condition, with findings per question: [`results/summar
 - Across machines: still to check (D6, Stage 4.1).
 
 ### O3 — 2026-12-03 — How much do the moving obstacles hurt Config A, and what do they leave in the map? 🟡
-- **Seen:** Condition 2 (Config A, dynamic world, seed 0; [`results/A/dynamic/s0/rviz.png`](../results/A/dynamic/s0/rviz.png))
+- **Seen:** Condition 2 (Config A, dynamic world, seed 0; [`results/seed0/A/dynamic/s0/rviz.png`](../results/seed0/A/dynamic/s0/rviz.png))
   vs. Condition 1 (static): SLAM ATE **2.87 cm** vs. 2.05 cm, worst moment **9.14 cm** vs. 3.78 cm, drift (RPE)
   1.40 vs. 1.18 cm/m. Wheel odometry alone is the same in both worlds (3.78 cm) — the wheels don't see the obstacles,
   so the whole difference comes from the lidar side of SLAM.
@@ -109,7 +108,7 @@ Seed-0 results for every condition, with findings per question: [`results/summar
 - **So far:** one run, no added noise. Moving obstacles raise the error by ~40 % and the worst moment ~2.4×, but SLAM
   still stays within 10 cm of the truth.
 - **Counted (2026-12-10, task 3.5):** **228 ghost cells** (≈ 0.57 m²) inside the three areas where the cylinders circle,
-  0 in the static world (`results/A/dynamic/s0/map_check.png`). D (lidar + EKF) leaves the same amount (235), so the
+  0 in the static world (`results/seed0/A/dynamic/s0/map_check.png`). D (lidar + EKF) leaves the same amount (235), so the
   better odometry doesn't clear them.
 - **Still open:** where along the route the 9.14 cm happens (near which obstacle?); whether the noisy seeds change it (C6).
 
@@ -137,8 +136,8 @@ Seed-0 results for every condition, with findings per question: [`results/summar
   (SHA-256 `1cbda838…`). Same seed → same noise everywhere, as designed (one random generator per sensor).
 - **Config D, seed 0:** Condition 7 identical on both machines (ATE 2.92 cm, RPE 0.79 cm/m, 995 poses); Condition 8
   4.78 vs. 4.80 cm (RPE 3.17 on both) — the dynamic run differs very slightly between machines.
-- **Still open:** the formal cross-machine check (D6, task 4.1: Conditions 1 + 7, seed 1); why Condition 8 differs by
-  0.02 cm.
+- **Still open:** why Condition 8 differs by 0.02 cm. (The formal cross-machine check was cut from 4.1 on 2026-12-10:
+  all 100 runs on one machine, D6.)
 - **Official run (2026-12-05, reference laptop, after the replay fix):** Condition 7 identical again (2.92 cm). Condition 8
   **4.94 cm**, RPE 3.47 cm/m, 2 scans without a map pose — vs. 4.80 cm, 3.17 cm/m, 11 scans in the test run on the same
   laptop that day. The code changed between the two (the player waits 5 s instead of 1 s before playing; Configs C + E
@@ -196,11 +195,29 @@ Seed-0 results for every condition, with findings per question: [`results/summar
     or on purpose to **measure the spread** — those extra runs are stored separately and don't replace the official one.
   - Stage 4: C and E run once per seed like every config; their spread over the seeds includes this run-to-run
     variation — report it.
-  - The cross-machine check (4.1) uses Conditions 1 + 7 (A, D) — unaffected.
+  - The repeat check (4.1) uses Conditions 1 + 7 (A, D) — unaffected.
 - **Still open:** how big the spread is (run seed 0 of C and E 3–5 times); whether `Rtabmap/DetectionRate 0` (process
   every frame instead of one per second) makes them (nearly) repeatable — to test after the presentation, and only
   before the freeze, since it changes the code.
 
+
+### O8 — 2026-12-11 — First look at noisy data (seed 1, rehearsal): does fusion start to pay off? 🟡
+- **Seen:** a rehearsal of `run_seeds.sh` for seed 1 (all 10 conditions, reference laptop, uncommitted code — **not
+  official**; the official seed-1 runs come after the freeze):
+
+  | Config | SLAM ATE static / dynamic (cm) | Seed 0 (clean) | Its odometry alone, static (cm) |
+  |---|---|---|---|
+  | A (lidar + wheels) | 4.28 / 14.96 | 2.05 / 2.87 | 90.7 (wheels) |
+  | B (lidar only) | 37.26 / 23.90 | 14.4 / 12.8 | 53.0 (rf2o) |
+  | C (camera only) | 21.30 / 65.54 | 32.2 / 46.6 | 15.9 |
+  | D (lidar + EKF) | **2.36 / 10.57** | 2.92 / 4.94 | 26.4 (our EKF) |
+  | E (camera + EKF) | 22.15 / 37.42 | 71.6 / 48.5 | 14.6 |
+
+- **So far:** with noisy wheels, **D beats A** in both worlds (2.36 vs. 4.28 cm static, 10.6 vs. 15.0 cm dynamic) — the
+  opposite of seed 0 (O4), where the clean wheels were already good enough. The noisy wheels alone drift 90.7 cm; our
+  EKF (wheels + IMU) cuts that to 26.4 cm, and SLAM's scan matching does the rest. The dynamic world costs every lidar
+  config more on noisy data (A 2.87 → 15.0 cm). No run failed; ghost cells as on seed 0 (A 226, B 225, D 239).
+- **Still open:** one seed only — the 10 official seeds (4.2) and the paired test (5.1) decide C3, C2 and C6.
 
 <!-- New observation template:
 ### O<n> — <YYYY-MM-DD> — <question> ⬜/🟡/✅

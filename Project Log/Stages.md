@@ -7,15 +7,16 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-10):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
+> **Where we are (2026-12-11):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
 > `bags-v1` (`bash Code/pipeline/fetch_bags.sh`); one command per run (`bash Code/pipeline/run_condition.sh static A 0`).
 > **Stage 3:** noise injection (3.1) ✅, custom EKF (3.2) ✅, lidar odometry (3.3) ✅ — **every config A–E runs, and every
 > seed-0 condition 1–10 has a result**. Camera pipeline (3.4) ✅: C and E track the whole route since a replay fix
 > (2026-12-06). Full evaluation (3.5) ✅: ATE, RPE, map accuracy, ghost cells and a failure flag on every run; seed-0
-> summary in [`results/summary_s0.md`](../results/summary_s0.md). **Stage 3 complete. Next: Stage 4** (planned Dec 2–8, not
-> started yet): seeds 1–10 in `run_condition.sh`, the freeze + cross-machine check (4.1), then the 100 runs (4.2). SLAM ATE static / dynamic: A 2.05 / 2.87 cm · B 14.4 / 12.8 · D 2.92 / 4.94 · C 32.2 / 46.6 · E 71.6 / 48.5 (C and E
-> vary from run to run) — every result in [`results/`](../results/)
-> ([`results.csv`](../results/results.csv): one row per run). Task-by-task status: [`Progress.md`](Progress.md).
+> summary in [`results/seed0/summary_s0.md`](../results/seed0/summary_s0.md). **Stage 3 complete. Stage 4 started (2026-12-11):**
+> seeds 1–10 run with one command (`run_seeds.sh`, rehearsed on seed 1); next the freeze + repeat check (4.1), then
+> the 100 runs (4.2) into `results/seeds1-10/`. SLAM ATE static / dynamic: A 2.05 / 2.87 cm · B 14.4 / 12.8 · D 2.92 / 4.94 · C 32.2 / 46.6 · E 71.6 / 48.5 (C and E
+> vary from run to run) — every result in [`results/seed0/`](../results/seed0/)
+> ([`results.csv`](../results/seed0/results.csv): one row per run). Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview
 
@@ -53,7 +54,7 @@ numbers are 10 noisy seeds per condition in Stage 4.2.
 | **0** | **Environment** | | | |
 | 0.1 | Setup kit + custom Waffle | Michael | Smoke test PASS on the reference laptop | [`Code/setup/README.md`](../Code/setup/README.md), IP §2.1 |
 | 0.2 | Every machine set up | all | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | [`SETUP.md`](../SETUP.md) |
-| 0.3 | Sensor review (lidar, IMU, camera, ultrasonic) | Michael | ½-page notes per sensor in `Deliverables/` | — |
+| 0.3 | Sensor review (lidar, IMU, camera) | Michael | ½-page notes per sensor in `Deliverables/` | — |
 | **1** | **Data** | | | |
 | 1.1 | Static + dynamic worlds | Michael | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | IP §3 |
 | 1.2 | Route follower | Michael | 3 runs in a row, no teleop, path difference < 2 cm | IP §3 |
@@ -69,14 +70,13 @@ numbers are 10 noisy seeds per condition in Stage 4.2.
 | 3.4 | RTAB-Map pipeline (Configs C, E) | Alyssa | RTAB-Map tracks the camera through the whole room; Conditions **5 + 6** (C) and **9 + 10** (E), static + dynamic, each produce a 2D map + trajectory | IP §4.3, issue [#10](https://github.com/mic0430/EECE5550_Proj/issues/10) |
 | 3.5 | Full evaluation | Michael + Alyssa | RPE, map accuracy, ghost cells, failure flag on any run; Condition **2** (Config A, dynamic) run, and ghost cells checked on it | IP §4.5 |
 | **4** | **Runs** | | | |
-| 4.1 | Freeze + cross-machine check | all | `v1.0-runs` tag; packages held; check passes (or fallback chosen) | IP §2.2, [README](../README.md) *Why benchmark the machines* |
-| 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | all, split by seed | 100 `metrics.json` in `results.csv`, each with commit + manifest | IP §4 |
+| 4.1 | Freeze + repeat check | Michael | `v1.0-runs` tag; packages held; Conditions 1 + 7, seed 1, run 3× on the reference laptop give the same numbers (cross-machine comparison cut 2026-12-10: one machine runs all 100) | IP §2.2, [README](../README.md) *Why freeze the setup* |
+| 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | Michael (all 100, reference laptop) | 100 `metrics.json` in `results.csv`, each with commit + manifest | IP §4 |
 | **5** | **Analysis** | | | |
 | 5.1 | Statistics + plots | all | mean ± std, paired tests, bar charts, error-over-time, overlays | IP §4.5 |
 | 5.2 | Written analysis | each owner | Report section per sensor + what the IMU contributes | — |
 | **6** | **Extensions** (only after Stage 4) | | | |
 | 6.1 | Config F, conditions 11–12 | Alyssa + Nikhil | 20 runs evaluated like Level 2 | IP §1, §4.3 |
 | 6.2 | Random-motion world + long corridor | Michael | New bag(s), Config A + D re-run | IP §5 |
-| 6.3 | Ultrasonic sensor | Alyssa | Sensor on the model; detection evaluated separately from localization | IP §5 |
 | 6.4 | Noise-level sweep (×0.5, ×1, ×2, ×4) | Nikhil | ATE vs. noise level for A vs. D; crossover point reported | IP §4.1 |
 | 6.5 | Walking-people world | Michael | A third bag: the dynamic lab with 3 animated walking people (Gazebo actors) instead of the cylinders, same route; lidar sees their legs; Config A + D (+ C) re-run and compared with the cylinder world (ATE, ghost cells) | [`Questions.md`](Questions.md) X5 (added 2026-12-03) |

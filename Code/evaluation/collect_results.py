@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Summarise every run into one table: results/results.csv (one row per run; Implementation Proposal 4.5).
+"""Summarise every run of a result set into one table: results.csv (one row per run; Implementation Proposal 4.5).
 
-  python3 Code/evaluation/collect_results.py [results folder]     # default: <repo>/results
+  python3 Code/evaluation/collect_results.py [set folder]     # default: both sets, results/seed0 + results/seeds1-10
 
-Reads every <config>/<world>/s<seed>/metrics.json under the results folder and rewrites results.csv from scratch,
+Reads every <config>/<world>/s<seed>/metrics.json under the set folder and rewrites its results.csv from scratch,
 so it always matches the run folders (run_condition.sh calls it after each run; if two branches both change the
 CSV, just run this again instead of merging it by hand). Distances in cm, drift in cm per metre travelled.
 Standard library only.
@@ -70,4 +70,10 @@ def main(results):
 if __name__ == '__main__':
     if len(sys.argv) > 2:
         sys.exit(__doc__)
-    main(sys.argv[1] if len(sys.argv) == 2 else Path(__file__).resolve().parents[2] / 'results')
+    if len(sys.argv) == 2:
+        main(sys.argv[1])
+    else:
+        for result_set in ('seed0', 'seeds1-10'):          # clean development runs / the 100 official runs
+            folder = Path(__file__).resolve().parents[2] / 'results' / result_set
+            if folder.is_dir():
+                main(folder)
