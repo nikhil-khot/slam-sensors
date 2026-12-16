@@ -1,0 +1,58 @@
+{
+  "run": "C/dynamic/s4",
+  "run_info": {
+    "world": "dynamic",
+    "config": "C",
+    "seed": 4,
+    "date": "2026-12-13T00:37:13-05:00",
+    "commit": "cae2b47",
+    "bag_sha256": "ca283528d30d2c15772df40fbbe0b3eb6f85c6227e13728ecf2f55d8f665bbe4",
+    "official_bag_sha256": "9296a7b40661147745a8b6ef995d64aa243281a3765951833a9f6b8db1ea30d8",
+    "noise_commit": "cae2b47",
+    "machine": "x86_64 283b58f3",
+    "versions": {
+      "ros_gz": "0.244.27",
+      "slam_toolbox": "2.6.10",
+      "evo": "1.38.0"
+    }
+  },
+  "slam": {
+    "ate_rmse_m": 0.809022260142927,
+    "ate_mean_m": 0.5669657979079932,
+    "ate_median_m": 0.2582485623074839,
+    "ate_max_m": 1.6591425440213505,
+    "poses_compared": 989,
+    "path_length_m": 22.460443854803927,
+    "lost_poses_skipped": 0,
+    "rpe_trans_rmse_m_per_m": 0.17290881471893682,
+    "rpe_trans_mean_m_per_m": 0.13610441319541655
+  },
+  "odometry": {
+    "ate_rmse_m": 0.8676316142418671,
+    "ate_mean_m": 0.5996034657070038,
+    "ate_median_m": 0.23471181628574012,
+    "ate_max_m": 1.7585725304897584,
+    "poses_compared": 2979,
+    "path_length_m": 22.461752054363266,
+    "lost_poses_skipped": 4
+  },
+  "map": {
+    "occupied_cells": 2644,
+    "cell_size_m": 0.05,
+    "map_err_mean_cm": 40.20297125180778,
+    "map_precision_pct": 34.09177095183921,
+    "map_recall_pct": 40.69586290462178,
+    "ghost_cells": 7,
+    "ghost_area_m2": 0.0175,
+    "tolerance_m": 0.1,
+    "surface_samples": 5777
+  },
+  "failure": {
+    "failed": false,
+    "reasons": [],
+    "coverage_pct": 99.99311414534431,
+    "true_path_length_m": 22.461990554826308,
+    "min_coverage_pct": 95.0,
+    "max_error_m": 2.0
+  }
+}
