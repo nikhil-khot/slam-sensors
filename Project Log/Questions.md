@@ -5,7 +5,7 @@ the ones coming up in the next stages, and new ones we notice along the way. Eac
 (which configs / conditions, which score, which stage) and **what we know so far**. Words: [`Terms.md`](Terms.md) ·
 stages: [`Stages.md`](Stages.md) · status: [`Progress.md`](Progress.md).
 
-Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-11
+Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-15
 
 Conditions (proposal Table I): A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (static / dynamic world).
 
@@ -196,6 +196,10 @@ Seed-0 results for every condition, with findings per question: [`results/seed0/
   - Stage 4: C and E run once per seed like every config; their spread over the seeds includes this run-to-run
     variation — report it.
   - The repeat check (4.1) uses Conditions 1 + 7 (A, D) — unaffected.
+- **Official runs (2026-12-15):** how many of the 3019 camera frames visual odometry processed depends on how busy the laptop
+  is. Seeds 1–3: 1521–2959 frames (median update 27–89 ms per frame); seeds 4–10: ~2980 in 24 of 28 runs (23–28 ms),
+  2485–2810 in the other 4. Only 2–4 frames per run were lost. Over all 40 C/E runs, frames and ATE aren't visibly
+  linked (Spearman 0.13, p = 0.41) — that doesn't prove there is no effect. A, B and D aren't affected (sync mode).
 - **Still open:** how big the spread is (run seed 0 of C and E 3–5 times); whether `Rtabmap/DetectionRate 0` (process
   every frame instead of one per second) makes them (nearly) repeatable — to test after the presentation, and only
   before the freeze, since it changes the code.
@@ -217,7 +221,46 @@ Seed-0 results for every condition, with findings per question: [`results/seed0/
   opposite of seed 0 (O4), where the clean wheels were already good enough. The noisy wheels alone drift 90.7 cm; our
   EKF (wheels + IMU) cuts that to 26.4 cm, and SLAM's scan matching does the rest. The dynamic world costs every lidar
   config more on noisy data (A 2.87 → 15.0 cm). No run failed; ghost cells as on seed 0 (A 226, B 225, D 239).
-- **Still open:** one seed only — the 10 official seeds (4.2) and the paired test (5.1) decide C3, C2 and C6.
+- **Update — official seeds 1–3 (2026-12-11):** SLAM ATE A vs. D (cm):
+
+  | Seed | Static A / D | Dynamic A / D |
+  |---|---|---|
+  | 1 | 4.28 / **2.36** | 14.95 / **10.57** |
+  | 2 | **2.87** / 3.80 | 9.93 / **6.20** |
+  | 3 | **3.89** / 7.45 | **12.71** / 13.57 |
+  | Mean | **3.68** / 4.54 | 12.53 / **10.11** |
+
+  Seed 1 was the friendliest seed for D. Over 3 seeds D wins 1 of 3 static and 2 of 3 dynamic — so "D beats A in both
+  worlds" doesn't hold so far; at most a small edge for D in the dynamic world. The rehearsal numbers for seed 1 were
+  reproduced exactly by the official run for A, B and D. C and E were not (C dynamic: 65.5 cm in the rehearsal, 18.3 cm
+  official, same bag) — the run-to-run variation of O7.
+- **Update — official seeds 1–6 (2026-12-13):** SLAM ATE A vs. D (cm), seeds 4–6 added:
+
+  | Seed | Static A / D | Dynamic A / D |
+  |---|---|---|
+  | 4 | 6.57 / **6.46** | **11.45** / 11.91 |
+  | 5 | **4.31** / 8.75 | **4.31** / 9.33 |
+  | 6 | **4.98** / 5.18 | **9.56** / 13.54 |
+  | Mean, seeds 1–6 | **4.48** / 5.67 | **10.49** / 10.85 |
+
+  D now has the lower ATE in only 2 of 6 seeds in each world, and the dynamic edge seen after 3 seeds is gone. Our EKF
+  still cuts the drift of the odometry alone a lot (mean 75.2 → 15.1 cm), but so far that doesn't reach SLAM's ATE. **RPE
+  is lower for D in all 6 seeds in both worlds** (mean static 2.27 → 1.55, dynamic 3.44 → 2.94 cm/m): the motion over
+  each metre is more accurate, the overall position isn't. Why the two disagree isn't known yet.
+- **Update — all 10 official seeds of A and D (2026-12-13):** SLAM ATE A vs. D (cm), seeds 7–10 added:
+
+  | Seed | Static A / D | Dynamic A / D |
+  |---|---|---|
+  | 7 | **4.77** / 4.92 | **5.74** / 7.28 |
+  | 8 | 3.45 / **2.49** | **10.89** / 15.21 |
+  | 9 | **3.65** / 8.26 | **10.08** / 12.77 |
+  | 10 | **2.54** / 6.18 | 13.49 / **12.61** |
+  | Mean, seeds 1–10 | **4.13** / 5.58 | **10.31** / 11.30 |
+
+  D has the lower ATE in 3 of 10 seeds in each world; the lower RPE in 9 of 10 (static, mean 2.18 → 1.57 cm/m) and 8 of 10
+  (dynamic, 3.40 → 2.98 cm/m). Odometry alone: 58.4 → 18.0 cm. So in our setup the EKF improves the odometry and the
+  local accuracy, but not the overall position.
+- **Still open:** the paired test (5.1) decides C3, C2 and C6; and *why* better odometry doesn't give a better ATE.
 
 <!-- New observation template:
 ### O<n> — <YYYY-MM-DD> — <question> ⬜/🟡/✅

@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ---
 
@@ -52,6 +52,7 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Run** | One condition × one seed | `bash Code/pipeline/run_condition.sh <world> <config> <seed>` → `results/<set>/<config>/<world>/s<seed>/`, set = `seed0` or `seeds1-10` (e.g. `results/seed0/A/static/s0/`). 10 conditions × 10 seeds = the 100 runs (Stage 4.2) |
 | **Baseline** | The simplest setup everything else is compared with | Config A (lidar + raw wheel odometry, no fusion) |
 | **Cross-machine check** | Proof that every laptop gets the same numbers from the same input | Planned for Stage 4.1 (reference laptop 3×, the others once, before splitting the 100 runs). **Cut 2026-12-10:** one machine runs all 100 runs, so 4.1 is the freeze + a repeat check on the reference laptop. A spot check matched anyway (Mac: identical seed-1 noisy bag, same Condition 7 result) |
+| **Freeze** | Locking the code and software before the final experiments, so every result comes from the same setup | Stage 4.1 (2026-12-11): git tag **`v1.0-runs`** (code), ROS + Gazebo packages held at the versions in `Code/setup/manifests/reference_env.txt`, the official bags (`bags-v1`) + seeds. Anyone can re-run an official result from it. Checked by the **repeat check**: Conditions 1 + 7 on seed 1, 3× each, byte-identical |
 | **Mean ± std, paired test** *(Stage 5)* | Average and spread over the 10 seeds; a statistical test comparing two configs on the *same* seeds | How we'll say whether fusion really beats the baseline |
 
 ## 4. Robot and sensors

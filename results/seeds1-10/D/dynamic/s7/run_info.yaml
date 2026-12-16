@@ -1,0 +1,10 @@
+world: dynamic
+config: D
+seed: 7
+date: '2026-12-13T19:26:37-05:00'
+commit: cae2b47
+bag_sha256: 22e5273bf4d58674bfd93e35c2da5f498e749dec17cfaac0e38a300bb2771943   # noisy copy, seed 7
+official_bag_sha256: 9296a7b40661147745a8b6ef995d64aa243281a3765951833a9f6b8db1ea30d8
+noise_commit: cae2b47
+machine: x86_64 283b58f3   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}
