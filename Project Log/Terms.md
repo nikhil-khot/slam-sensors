@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-15
 
 ---
 
@@ -18,6 +18,12 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **RMSE** (root mean square error) | One number for many errors: square each error, average, take the square root. Like an average, but big errors count more | The headline number for ATE. Next to it in `metrics.json`: **mean** (plain average, 1.88 cm), **median** (middle value) and **max** (worst moment, 3.78 cm) |
 | **RPE** (relative pose error) | How much error builds up over a fixed distance, no matter how much there was before — i.e. **drift** | Measured over every 1 m of the route, reported in cm per metre. Condition 1: **1.18 cm/m** |
 | **Drift** | Error that keeps growing, because each small mistake is added to the next one | Wheel odometry drifts (wheel slip, rounding); SLAM corrects it with the lidar map. Wheel odometry alone: ATE 3.78 cm vs. SLAM 2.05 cm |
+| **Heading error** | How many degrees the estimated direction of the robot is off | RMSE over the run, after aligning the start pose. SLAM: A 0.92°, D 0.38° (static, 10 seeds). In `analysis/tables.md` (5.1), not in `metrics.json` |
+| **Standard deviation (std)** | How much the values spread around their mean | Over the 10 seeds: A static 4.13 ± 1.15 cm |
+| **Paired test** | Compares two configs seed by seed (same noise in both) instead of only comparing their averages | All our comparisons (5.1): the 10 seeds are shared by every config |
+| **Wilcoxon signed-rank test** | A paired test that ranks the per-seed differences; doesn't assume a bell-shaped distribution | With 10 seeds the smallest possible p is 0.002 |
+| **p-value / significant** | How likely a difference at least this large would be if there were no real difference. Below 0.05 = "significant" | "Not significant" means not shown, not "equal" |
+| **Holm correction** | Makes p-values stricter when many tests are done, so a lucky result isn't taken as real | 13 comparisons per metric (8 for the odometry) |
 | **Map accuracy** | How well the SLAM map matches the real room | SLAM's `map.pgm` compared with the true map (walls + furniture from `lab_layout.py`, only faces that face open floor): **map error** = mean distance from an occupied cell to the nearest true surface; **cells on a true surface** = % within 10 cm; **surfaces mapped** = % of the true surfaces with an occupied cell within 10 cm (`map_metrics.py`, 3.5) |
 | **Ghost obstacles** | Cells the map marks as solid where nothing solid is | Left behind by the moving obstacles in the dynamic world: the key measure of how each sensor setup copes with motion. First seen in Condition 2's map (2026-12-03): black cells where the three cylinders moved. Counted as **ghost cells**: occupied cells where a moving obstacle circles and no real surface is near (400 cells = 1 m²); Condition 2: 228 |
 | **Failure** | A run where SLAM loses track (error too large, map broken) | A yes/no flag per run → the *failure rate* per condition. **Failed** = SLAM's poses cover < 95 % of the true path (**coverage**: it stopped) or SLAM is ever > 2 m off (it drifted away); `map_metrics.py`, 3.5 |

@@ -53,7 +53,8 @@ EECE5550/
 │   │   ├── map_metrics.py             Map vs. true map (lab_layout.py), ghost cells, failure flag; --plot -> map_check.png
 │   │   ├── collect_results.py         All runs' metrics.json -> results/seed0/results.csv (one row per run; after every run)
 │   │   ├── plot_run.py                plot.png: map + true / SLAM / odometry paths + error over time
-│   │   └── summarize.py               Table of Conditions 1-10 + ATE bar chart for one seed, from results.csv (--seed N)
+│   │   ├── summarize.py               Table of Conditions 1-10 + ATE bar chart for one seed, from results.csv (--seed N)
+│   │   └── analyze_seeds.py           Seeds 1-10 (5.1): mean +- std, paired Wilcoxon tests + Holm, figures -> results/seeds1-10/analysis/
 │   ├── noise_injection/               Stage 3.1 (Nikhil): seeded sensor noise on a copy of an official bag (Python, venv)
 │   │   ├── README.md                  How to run it; the noise model with a source for every value; design decisions
 │   │   ├── inject_noise.py            <world> <seed> [--no-camera] [--scale k] -> ~/bags/noisy/... + noise.yaml
@@ -112,7 +113,9 @@ EECE5550/
 │   │                                    traj_est/gt/odom.tum, rviz.png (RViz2 screenshot, kept on RERUN), plot.png (plot_run.py),
 │   │                                    map_check.png (map_metrics.py). replay.log stays local
 │   └── seeds1-10/                     The 100 official runs (Stage 4.2, noisy seeds 1-10, run_seeds.sh): results.csv +
-│                                        <config>/<world>/s<seed>/ with the same files (no rviz.png: headless)
+│       │                                <config>/<world>/s<seed>/ with the same files (no rviz.png: headless)
+│       ├── summary.md                 Findings of the 100 runs (5.1), one section per question
+│       └── analysis/                  Made by analyze_seeds.py: tables.md, tests.csv, heading.csv + 8 figures
 └── Deliverables/
     └── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
 ```
