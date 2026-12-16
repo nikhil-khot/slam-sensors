@@ -16,7 +16,7 @@ Tasks, stage numbers and owners follow the
 | 2026-12-06 | **66%** | 89% | 50% | 0% | Camera pipeline (3.4) done: the camera configs lost track in the turns because of a replay bug (RTAB-Map received only ~1 camera frame in 7) — fixed, and C and E now track the whole route. Seed 0, SLAM ATE static / dynamic: C (camera only) 32.2 / 46.6 cm, E (camera + EKF) 71.6 / 48.5 cm; C and E vary from run to run (e.g. E static 19–72 cm in three runs), A, B, D don't |
 | 2026-12-10 | **69%** | 89% | 56% | 0% | Full evaluation (3.5) done: every run is now also scored on **map accuracy** (SLAM's map vs. the true map from `lab_layout.py`), **ghost obstacles** and a **failure flag** (lost track: < 95 % of the route covered or > 2 m off). Seed 0: A and D maps 2.4–3.3 cm off, B ~7 cm, C and E 14–34 cm; the lidar configs leave ~0.57 m² of ghost obstacles in the dynamic world; no official run fails, while the four broken camera runs from before the fix all do. Seed-0 summary: [`results/seed0/summary_s0.md`](../results/seed0/summary_s0.md). **Stage 3 complete → Stage 4 next** |
 | 2026-12-11 | **79%** | 89% | 72% | 0% | Freeze + repeat check (4.1) done: tag `v1.0-runs` (environment identical to the pinned manifest, packages held); Conditions 1 + 7 on seed 1 run 3× each give byte-identical paths, maps and scores. Seeds 1–10 run with one command (`run_seeds.sh`, rehearsed on seed 1); results split into `results/seed0/` and `results/seeds1-10/`. First noisy result (seed 1): D beats A (2.36 vs. 4.28 cm static). **The 100 official runs (4.2) started:** seeds 1–3 (30 runs) all scored, from the frozen tag. **Next: seeds 4–10** |
-| 2026-12-15 | **82%** | 89% | 78% | 0% | **All 100 official runs done (4.2 ✅):** Conditions 1–10 × seeds 1–10, all scored from the frozen tag `v1.0-runs`; 1 run has the failure flag (Condition 5, seed 8). Mean SLAM ATE (static / dynamic, cm): A 4.13 / 10.31, B 33.71 / 17.29, C 40.79 / 41.55, D 5.58 / 11.30, E 44.26 / 43.42. **Next: statistics (5.1), then the written analysis (5.2)** |
+| 2026-12-15 | **93%** | 100% | 89% | 0% | **All 100 official runs done (4.2 ✅):** Conditions 1–10 × seeds 1–10, all scored from the frozen tag `v1.0-runs`; 1 run has the failure flag (Condition 5, seed 8). Mean SLAM ATE (static / dynamic, cm): A 4.13 / 10.31, B 33.71 / 17.29, C 40.79 / 41.55, D 5.58 / 11.30, E 44.26 / 43.42. **Level 1 complete:** the sensor review (0.3) is no longer a separate task, it moves into the final report (5.2). **Statistics + plots (5.1) done:** [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md). Wheels help lidar SLAM a lot (significant); the EKF improves odometry and heading (significant) but not the SLAM position; the IMU makes no measurable difference for the camera. **Next: the written analysis (5.2)** |
 
 **How the % is calculated**
 - Each task scores ⬜ Not started = 0, 🟡 In progress = 50, ✅ Done = 100.
@@ -45,14 +45,14 @@ in the repo under `results/seed0/<config>/<world>/s0/` (seed 0; the official see
 
 ---
 
-## Level 1 — Framework, baseline, evaluation  (89%)
+## Level 1 — Framework, baseline, evaluation  (100%)
 
 | # | Task | Owner | Status | Done when | Notes |
 |---|---|---|---|---|---|
 | **0** | **Environment** | | | | |
 | 0.1 | Setup kit + custom Waffle | Michael | ✅ | Smoke test PASS on the reference laptop | Setup kit in `Code/setup/`. Robot: `Code/tb3_slam_description` + `Code/tb3_slam_sim` (Gazebo Fortress). 360° lidar 5 Hz, IMU 200 Hz, wheel odometry `/odom` 30 Hz, 640×480 RGB-D camera 15 Hz (registered depth), `/ground_truth` 50 Hz. No built-in sensor noise. Gazebo publishes no `odom → base_footprint` TF (`odom_to_tf.py` provides it for live viewing only). Sensors render on the CPU (`cpu_render:=true`) — needed under WSL2 for a correct lidar. Verified: walls at the right distances, robot drives, slam_toolbox maps the 6×5 m test room (120×100 cells) |
 | 0.2 | Every machine set up | all | ✅ | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | Reference laptop ✅ (re-verified 2026-11-18: manifest identical to `reference_env.txt`, smoke test PASSED). Windows/WSL2 teammate ⬜. Mac teammate ⬜ (Ubuntu 22.04 ARM64 VM — first real Mac test, report anything that fails). Steps: README *Who does what* **2026-12-03: all three machines work** (both teammates downloaded the official bags and replay Config A); **2026-12-05:** the Mac teammate's manifest added (PR #14: Apple M1 Pro, Ubuntu 22.04 ARM64 VM; same package versions as the reference laptop) |
-| 0.3 | Sensor review (lidar, IMU, camera) | Michael | ⬜ | ½-page notes per sensor in `Deliverables/` | Strengths and limits of each sensor for SLAM Deferred 2026-12-01 (not blocking anything) |
+| 0.3 | Sensor review (lidar, IMU, camera) | — | ➡ 5.2 | — | **Dropped as a separate task 2026-12-15** (not counted in the %): the strengths and limits of each sensor go into the final report instead (5.2) |
 | **1** | **Data** | | | | |
 | 1.1 | Static + dynamic worlds | Michael | ✅ | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | Both worlds come from one script, `Code/tb3_slam_sim/tools/lab_layout.py` (floor plan: `docs/lab_floor_plan.png`). `worlds/lab_static.sdf` (merged, PR #4): 10 × 8 m lab, walls + furniture + 17 textured posters (camera features); lidar and camera checked. `worlds/lab_dynamic.sdf` (2026-12-01): same + 3 obstacles circling near the route at 0.25 m/s, ≥ 0.32 m from the robot's edge, never blocking; positions are a fixed function of sim time (checked to 0.1 mm / 0.04°); visible in `/scan` (20 beams change in 2 s; 0 in the static world). Done 2026-12-01. The RTAB-Map check (camera tracked through the whole room) moves to the dev clips (1.3), once the route follower drives the route |
 | 1.2 | Route follower | Michael | ✅ | 3 runs in a row, no teleop, path difference < 2 cm between runs | `scripts/route_follower.py` drives `config/lab_route.yaml` (generated by `tools/lab_layout.py`) on the **ground-truth pose**: turn on the spot, drive straight at 0.13 m/s steering back onto the line, stop at the start (loop closure). 2026-12-01: 3 runs in lab_static 192.2–192.3 s (sim), stop 1.9 mm from the start, paths within **0.16 cm** of run 1; a lab_dynamic run within 0.13 cm (same path in both worlds). Check: `tools/route_repeatability.py` |
@@ -64,7 +64,7 @@ in the repo under `results/seed0/<config>/<world>/s0/` (seed 0; the official see
 
 **Level 1 success criteria (proposal):** robot follows the scripted route with no teleop, slam_toolbox builds a map of the static world, RViz2 shows the estimated and true trajectories, and the pipeline computes baseline ATE.
 
-## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (78%)
+## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (89%)
 
 | # | Task | Owner | Status | Done when | Notes |
 |---|---|---|---|---|---|
@@ -78,8 +78,8 @@ in the repo under `results/seed0/<config>/<world>/s0/` (seed 0; the official see
 | 4.1 | Freeze + repeat check | Michael | ✅ | `v1.0-runs` tag; packages held; Conditions 1 + 7, seed 1, run 3× on the reference laptop give the same numbers | Cut 2026-12-10: Michael runs all 100 runs (4.2) on one machine, so the three-machine comparison is no longer needed. **The freeze stays**, so anyone can re-run any result on their own machine: same tag, same package versions (`Code/setup/reference_env.txt`), same bags and seeds. Cross-machine evidence so far (Questions D6): Nikhil's Mac made a byte-identical seed-1 noisy bag and the same Condition 7 result (2.92 cm). **Done 2026-12-11:** environment identical to `reference_env.txt` (20 of 20 entries), ROS + Gazebo packages held; tag **`v1.0-runs`** → `cae2b47` (pushed). Repeat check: Conditions 1 + 7, seed 1, 3× each → SLAM path, odometry, map and every score byte-identical (A 4.275 cm, D 2.356 cm), and equal to the seed-1 rehearsal before the tag |
 | 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | Michael | ✅ | 100 `metrics.json` in `results.csv`, each with commit + manifest | slam_toolbox **sync** mode, so slower machines don't skip scans; playback in real time (~3.5 min per run, `RATE=0.5` on a slow machine). One command per run (`run_condition.sh <world> <config> <seed>`). **All 100 runs by Michael on the reference laptop** (2026-12-10; was: split by seed across the three machines). **Disk:** the noisy bags are made one seed at a time (both worlds, ~3 GB), all 10 conditions run on them, then they are deleted — all 20 full bags (~30 GB; C and E need the camera) don't fit in the laptop's free space (~31 GB). Headless, no RViz2 screenshots; `plot.png` + `map_check.png` drawn from the files. **Done 2026-12-15:** 100 of 100 scored, all stamped `cae2b47`, coverage 100 %; 1 run has the failure flag (Condition 5, seed 8). Condition 6, seed 7 was redone (the laptop slept during the first try); 2 Condition 6 runs not scored the first time (true path missing 2–4 poses at ~0.4 s) were redone |
 | **5** | **Analysis** | | | | |
-| 5.1 | Statistics + plots | all | ⬜ | mean ± std, paired tests, bar charts, error-over-time, overlays | **Showcase figures (decided 2026-12-10):** (1) SLAM ATE per config, each of the 10 seeds as a dot + mean ± std, static next to dynamic; (2) A vs. D on the same noisy seed, side by side (`plot.png`): raw wheel odometry vs. our EKF, both SLAM paths over the true path. No RViz2 screenshots for the 100 runs |
-| 5.2 | Written analysis | each owner | ⬜ | Report section per sensor + what the IMU contributes | |
+| 5.1 | Statistics + plots | all | ✅ | mean ± std, paired tests, bar charts, error-over-time, overlays | **Showcase figures (decided 2026-12-10):** (1) SLAM ATE per config, each of the 10 seeds as a dot + mean ± std, static next to dynamic; (2) A vs. D on the same noisy seed, side by side (`plot.png`): raw wheel odometry vs. our EKF, both SLAM paths over the true path. No RViz2 screenshots for the 100 runs **Done 2026-12-15:** `Code/evaluation/analyze_seeds.py` → [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md) (findings) + `analysis/` (tables, all tests, 8 figures). Wilcoxon paired by seed + Holm, as planned |
+| 5.2 | Written analysis | each owner | ⬜ | Report section per sensor + what the IMU contributes + **strengths and limits of lidar, IMU and camera for SLAM** (was task 0.3) | The course proposal lists this review as a Level 1 goal and names the ultrasonic sensor too → one sentence on why it was dropped (2026-12-10). **Before writing:** decide on the demo recording (Other tracked items) |
 
 ## Level 3 — Extra credit: more sensors, harder environments  (0%)
 
@@ -101,7 +101,7 @@ Only after Stage 4.
 | Short setup guide for teammates (on the repo) | ✅ | [`SETUP.md`](../SETUP.md): Ubuntu 22.04 (WSL2 / Mac ARM64 VM) → GitHub login → clone + install → `--check` + smoke test → manifest on a `setup/<name>` branch + pull request → try the simulation |
 | Demo recording (decide before writing the report) | ⬜ | Optional: one RViz2 screen recording of a single noisy run (Config A or D, dynamic world: the map being built, ghost obstacles appearing). Only A or D: they repeat exactly, so recording doesn't change a result. Decide whether it's needed before the report (5.2) |
 | Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags"); Sec. 2.1 says "one teammate reviews" → now mic0430 reviews and merges; bags are shared via a GitHub Release, not a shared folder/OneDrive; route follower lives in `tb3_slam_sim` (not a separate `route_follower/` package) |
-| Seeds 1–10 in `run_condition.sh` | ⬜ | Michael, before Stage 4: read the noisy bags (`~/bags/noisy/<world>_s<seed>`, `_nocam` for A/B/D), check them against their `noise.yaml`. Until then `run_condition.sh` runs seed 0 only |
+| Seeds 1–10 in `run_condition.sh` | ✅ | Done 2026-12-11 (PR #24): reads the noisy bags (`~/bags/noisy/<world>_s<seed>`) and checks them against their `noise.yaml`; `run_seeds.sh` runs all seeds |
 | Noise-model decisions | ✅ | From `Code/noise_injection/README.md`: (1) a wheel slip *lowers* the reported distance (as the Implementation Proposal says), but a real slipping wheel spins without moving, so its encoder *over*-reports; (2) lidar σ 1 cm (stock TurtleBot3 simulation) is optimistic: the LDS-01 datasheet allows ±5 % beyond 0.5 m. Decide before Stage 4. **Decided 2026-12-11: both kept as they are, reported as limitations** (Key decisions) |
 | `python3-pytest` in the setup script | ⬜ | The unit tests of 3.1 and 3.2 use the system `pytest`; not installed by `setup_ros2_humble_wsl.sh` yet (`sudo apt install python3-pytest`) |
 
@@ -141,6 +141,8 @@ Only after Stage 4.
 | 2026-12-11 | **Noise model kept as it is** for the official runs: a wheel slip *lowers* the reported distance (as in the Implementation Proposal) and lidar σ = 1 cm | Both values have a source (proposal, stock TurtleBot3 simulation); changing them now means re-making and re-checking the noise. Stronger noise is what the noise sweep (6.4, `--scale`) tests. Both go into the report as limitations (real encoders over-report in a slip; the LDS-01 datasheet allows ±5 % beyond 0.5 m) |
 | 2026-12-11 | **Every file of the 100 official runs goes into git** (like seed 0) | ~1.5 MB per run (half of it the true path) ≈ 150 MB before git's compression. Anyone can re-plot or re-score a run from its files without running it again (as done for the map metrics, 2026-12-10) |
 | 2026-12-11 | **Results in two folders:** `results/seed0/` (clean bags, one development run per condition) and `results/seeds1-10/` (the 100 official runs), each with its own `results.csv` | Keeps the preliminary seed-0 numbers apart from the official ones; same `<config>/<world>/s<seed>/` layout inside, so every script works on both |
+| 2026-12-15 | **Sensor review (0.3) dropped as a separate task**; the strengths and limits of lidar, IMU and camera are written in the final report (5.2) | It isn't one of the proposal's Level 1 success criteria, and the report can back it up with our own results. Level 1 counts as complete (8 of 8 tasks) |
+| 2026-12-15 | **Heading error and rotation drift added to the statistics** (`analyze_seeds.py`); the runs and their `metrics.json` are unchanged | A and D differ in drift but not in ATE, and the planned metrics couldn't show why. Added after the runs, so the summary says so |
 
 ---
 
@@ -350,7 +352,7 @@ Only after Stage 4.
 - **Next:** redo Condition 6, seed 7 (`run_seeds.sh 7 7`, ~4 min) → 4.2 ✅, then the statistics (5.1).
 
 ### Session 13 — 2026-12-15
-- **All 100 official runs done (4.2 ✅) → 82 %** (Level 2 78 %). The last one, Condition 6, seed 7, was redone
+- **All 100 official runs done (4.2 ✅)** (Level 2 78 %). With Level 1 complete (0.3 moved into the report) → **87 %**. The last one, Condition 6, seed 7, was redone
   (`run_seeds.sh 7 7`, 4 min) and scored: ATE 19.96 cm, all 9960 true poses.
 - **Check of the full set:** 100 `metrics.json` + 100 rows in `results.csv`, all from `cae2b47`, coverage 100 %, one noisy
   bag per world and seed (20 different bags). One failure flag (Condition 5, seed 8, largest error 2.40 m) — kept.
@@ -359,4 +361,15 @@ Only after Stage 4.
 - **Camera frames:** in 11 of the 12 C/E runs of seeds 1–3 visual odometry processed fewer frames (1521–2748 of 3019) than
   usual (~2980), because the laptop was busier. No run lost tracking for more than 4 frames, and over the 40 C/E runs
   there is no visible link between frames and ATE (Questions O7). To mention in the report.
-- **Next:** the statistics (5.1): mean, spread, paired tests A vs. D, A vs. B, C vs. E, static vs. dynamic.
+- **PR #25 merged** (the 100 runs + Project Log 12-11 to 12-15).
+- **0.3 dropped as a separate task** → Level 1 complete. The strengths and limits of lidar, IMU and camera go into the report (5.2).
+- **Statistics + plots (5.1 ✅)** → Level 2 89 %, overall **93 %**. New script `Code/evaluation/analyze_seeds.py`, results in
+  [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md). Main findings (SLAM ATE, paired by seed, Holm-corrected):
+  - **A vs. B:** wheels help lidar SLAM, significant in both worlds. B loses ~34 cm in one spot of the first leg, where only 0–3 of 360
+    lidar beams show progress along the corridor.
+  - **A vs. D:** the EKF cuts the odometry error from 58 to 18 cm and SLAM's heading error from 0.92 to 0.38° (both significant), but the SLAM
+    ATE is not better (D lower in 3 of 10 seeds per world, not significant). The IMU corrects rotation; what is left is distance error.
+  - **B vs. C:** lidar better than camera in the dynamic world (significant); static not significant in ATE, but the map is.
+  - **C vs. E:** no measurable effect of the IMU on camera SLAM.
+  - **Static vs. dynamic:** A and D get ~6 cm worse (significant), the camera configs show no change we could measure.
+- **Next:** the written analysis (5.2). First decide whether the report needs a demo recording (Other tracked items).

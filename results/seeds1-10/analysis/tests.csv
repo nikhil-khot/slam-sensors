@@ -1,0 +1,82 @@
+metric,question,comparison,world,mean_first,mean_second,diff,diff_lo95,diff_hi95,second_lower_in,p,p_holm
+slam_ate_rmse_cm,C3,A vs. D,static,4.1316,5.5838,1.4522,0.0570,2.8744,3,0.13086,0.91602
+slam_ate_rmse_cm,C3,A vs. D,dynamic,10.3119,11.2967,0.9848,-1.0494,2.7779,3,0.37500,1.00000
+slam_ate_rmse_cm,C2,A vs. B,static,4.1316,33.7149,29.5833,25.7072,33.0002,0,0.00195,0.02539
+slam_ate_rmse_cm,C2,A vs. B,dynamic,10.3119,17.2949,6.9830,3.5761,10.8472,1,0.00391,0.03906
+slam_ate_rmse_cm,C1,B vs. C,static,33.7149,40.7901,7.0752,-1.2520,15.6100,4,0.32227,1.00000
+slam_ate_rmse_cm,C1,B vs. C,dynamic,17.2949,41.5462,24.2513,13.2828,35.3989,1,0.00391,0.03906
+slam_ate_rmse_cm,C4,C vs. E,static,40.7901,44.2558,3.4657,-4.1283,11.4470,5,0.49219,1.00000
+slam_ate_rmse_cm,C4,C vs. E,dynamic,41.5462,43.4225,1.8763,-11.3949,15.5464,4,0.92188,1.00000
+slam_ate_rmse_cm,C6,A: static vs. dynamic,both,4.1316,10.3119,6.1803,3.9592,8.3032,1,0.00391,0.03906
+slam_ate_rmse_cm,C6,B: static vs. dynamic,both,33.7149,17.2949,-16.4200,-19.2160,-13.2840,10,0.00195,0.02539
+slam_ate_rmse_cm,C6,C: static vs. dynamic,both,40.7901,41.5462,0.7561,-9.1831,11.8584,7,0.84570,1.00000
+slam_ate_rmse_cm,C6,D: static vs. dynamic,both,5.5838,11.2967,5.7129,3.6873,7.8341,0,0.00195,0.02539
+slam_ate_rmse_cm,C6,E: static vs. dynamic,both,44.2558,43.4225,-0.8333,-10.5883,8.8363,5,0.84570,1.00000
+slam_rpe_rmse_cm_per_m,C3,A vs. D,static,2.1777,1.5750,-0.6027,-0.9126,-0.2938,9,0.00977,0.06836
+slam_rpe_rmse_cm_per_m,C3,A vs. D,dynamic,3.3997,2.9775,-0.4222,-0.6371,-0.1851,8,0.01367,0.08203
+slam_rpe_rmse_cm_per_m,C2,A vs. B,static,2.1777,7.2484,5.0707,3.5833,6.6104,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C2,A vs. B,dynamic,3.3997,16.1601,12.7604,9.8998,14.9287,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C1,B vs. C,static,7.2484,16.8155,9.5671,6.6754,12.5651,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C1,B vs. C,dynamic,16.1601,17.8255,1.6654,-0.6480,4.1150,4,0.23242,0.69727
+slam_rpe_rmse_cm_per_m,C4,C vs. E,static,16.8155,16.3062,-0.5093,-4.7936,3.2720,4,0.92188,1.00000
+slam_rpe_rmse_cm_per_m,C4,C vs. E,dynamic,17.8255,21.6072,3.7817,0.2663,7.6036,2,0.08398,0.33594
+slam_rpe_rmse_cm_per_m,C6,A: static vs. dynamic,both,2.1777,3.3997,1.2220,0.8907,1.5014,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C6,B: static vs. dynamic,both,7.2484,16.1601,8.9117,6.8237,10.5780,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C6,C: static vs. dynamic,both,16.8155,17.8255,1.0100,-1.9842,4.1416,5,0.62500,1.00000
+slam_rpe_rmse_cm_per_m,C6,D: static vs. dynamic,both,1.5750,2.9775,1.4025,1.2444,1.5512,0,0.00195,0.02539
+slam_rpe_rmse_cm_per_m,C6,E: static vs. dynamic,both,16.3062,21.6072,5.3010,1.5923,9.0533,1,0.03711,0.18555
+slam_rot_rpe_deg_per_m,C3,A vs. D,static,1.1457,0.2034,-0.9423,-1.1232,-0.7969,10,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C3,A vs. D,dynamic,1.1873,0.2724,-0.9149,-1.0958,-0.7247,10,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C2,A vs. B,static,1.1457,0.4393,-0.7064,-0.8906,-0.5399,10,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C2,A vs. B,dynamic,1.1873,0.4880,-0.6994,-0.9069,-0.4918,10,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C1,B vs. C,static,0.4393,2.6244,2.1852,1.7516,2.6726,0,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C1,B vs. C,dynamic,0.4880,2.2088,1.7208,1.4730,1.9473,0,0.00195,0.02539
+slam_rot_rpe_deg_per_m,C4,C vs. E,static,2.6244,1.7962,-0.8283,-1.4113,-0.3224,9,0.00977,0.06836
+slam_rot_rpe_deg_per_m,C4,C vs. E,dynamic,2.2088,1.9947,-0.2141,-0.6101,0.2664,7,0.23242,1.00000
+slam_rot_rpe_deg_per_m,C6,A: static vs. dynamic,both,1.1457,1.1873,0.0416,-0.0675,0.1578,5,0.55664,1.00000
+slam_rot_rpe_deg_per_m,C6,B: static vs. dynamic,both,0.4393,0.4880,0.0487,-0.0526,0.1452,3,0.37500,1.00000
+slam_rot_rpe_deg_per_m,C6,C: static vs. dynamic,both,2.6244,2.2088,-0.4156,-0.9155,0.0731,6,0.27539,1.00000
+slam_rot_rpe_deg_per_m,C6,D: static vs. dynamic,both,0.2034,0.2724,0.0690,0.0258,0.1102,2,0.01953,0.11719
+slam_rot_rpe_deg_per_m,C6,E: static vs. dynamic,both,1.7962,1.9947,0.1986,-0.0563,0.5606,4,0.43164,1.00000
+slam_heading_rmse_deg,C3,A vs. D,static,0.9184,0.3789,-0.5395,-0.6667,-0.4022,10,0.00195,0.02539
+slam_heading_rmse_deg,C3,A vs. D,dynamic,0.9358,0.3775,-0.5584,-0.6593,-0.4479,10,0.00195,0.02539
+slam_heading_rmse_deg,C2,A vs. B,static,0.9184,0.5256,-0.3928,-0.5576,-0.2158,8,0.00977,0.07812
+slam_heading_rmse_deg,C2,A vs. B,dynamic,0.9358,0.5680,-0.3679,-0.4877,-0.2308,9,0.00391,0.03516
+slam_heading_rmse_deg,C1,B vs. C,static,0.5256,8.1830,7.6574,6.4386,8.9394,0,0.00195,0.02539
+slam_heading_rmse_deg,C1,B vs. C,dynamic,0.5680,5.9296,5.3616,3.7403,7.2508,0,0.00195,0.02539
+slam_heading_rmse_deg,C4,C vs. E,static,8.1830,7.5308,-0.6522,-2.8749,1.6250,4,0.84570,1.00000
+slam_heading_rmse_deg,C4,C vs. E,dynamic,5.9296,6.6486,0.7190,-1.7991,3.2798,3,0.37500,1.00000
+slam_heading_rmse_deg,C6,A: static vs. dynamic,both,0.9184,0.9358,0.0174,-0.0377,0.0739,3,0.49219,1.00000
+slam_heading_rmse_deg,C6,B: static vs. dynamic,both,0.5256,0.5680,0.0424,-0.1124,0.1906,4,0.55664,1.00000
+slam_heading_rmse_deg,C6,C: static vs. dynamic,both,8.1830,5.9296,-2.2534,-3.6868,-0.6738,8,0.02734,0.19141
+slam_heading_rmse_deg,C6,D: static vs. dynamic,both,0.3789,0.3775,-0.0015,-0.0730,0.0631,3,1.00000,1.00000
+slam_heading_rmse_deg,C6,E: static vs. dynamic,both,7.5308,6.6486,-0.8823,-3.0619,1.4137,6,0.49219,1.00000
+map_err_mean_cm,C3,A vs. D,static,3.4288,4.2291,0.8003,0.1959,1.3356,1,0.03711,0.22266
+map_err_mean_cm,C3,A vs. D,dynamic,5.9579,6.3573,0.3994,-0.3185,1.0280,3,0.32227,1.00000
+map_err_mean_cm,C2,A vs. B,static,3.4288,13.9414,10.5126,9.0377,11.9233,0,0.00195,0.02539
+map_err_mean_cm,C2,A vs. B,dynamic,5.9579,8.3634,2.4055,0.7770,4.2535,3,0.02734,0.19141
+map_err_mean_cm,C1,B vs. C,static,13.9414,22.3235,8.3821,4.8872,11.7377,1,0.00391,0.03516
+map_err_mean_cm,C1,B vs. C,dynamic,8.3634,22.7054,14.3420,9.1183,19.4340,1,0.00391,0.03516
+map_err_mean_cm,C4,C vs. E,static,22.3235,24.8823,2.5588,-0.6772,5.7561,5,0.23242,1.00000
+map_err_mean_cm,C4,C vs. E,dynamic,22.7054,24.9592,2.2538,-4.5906,9.8244,4,0.84570,1.00000
+map_err_mean_cm,C6,A: static vs. dynamic,both,3.4288,5.9579,2.5291,1.9718,3.0911,0,0.00195,0.02539
+map_err_mean_cm,C6,B: static vs. dynamic,both,13.9414,8.3634,-5.5780,-6.8198,-4.2676,10,0.00195,0.02539
+map_err_mean_cm,C6,C: static vs. dynamic,both,22.3235,22.7054,0.3819,-4.1789,5.3740,7,1.00000,1.00000
+map_err_mean_cm,C6,D: static vs. dynamic,both,4.2291,6.3573,2.1282,1.2568,3.1541,0,0.00195,0.02539
+map_err_mean_cm,C6,E: static vs. dynamic,both,24.8823,24.9592,0.0769,-4.3683,4.7695,5,0.92188,1.00000
+odom_ate_rmse_cm,C3,A vs. D,static,58.3647,17.9832,-40.3815,-58.7106,-22.4549,9,0.00586,0.04688
+odom_ate_rmse_cm,C3,A vs. D,dynamic,58.3575,18.0003,-40.3572,-58.6819,-22.4244,9,0.00586,0.04688
+odom_ate_rmse_cm,C2,A vs. B,static,58.3647,47.4120,-10.9527,-26.1532,3.0358,6,0.32227,1.00000
+odom_ate_rmse_cm,C2,A vs. B,dynamic,58.3575,49.6631,-8.6944,-30.4213,10.7318,5,0.49219,1.00000
+odom_ate_rmse_cm,C1,B vs. C,static,47.4120,43.7465,-3.6655,-11.1481,4.9836,6,0.27539,1.00000
+odom_ate_rmse_cm,C1,B vs. C,dynamic,49.6631,49.8795,0.2164,-12.3294,15.4884,6,0.69531,1.00000
+odom_ate_rmse_cm,C4,C vs. E,static,43.7465,36.1107,-7.6358,-16.2066,1.4358,7,0.13086,0.78516
+odom_ate_rmse_cm,C4,C vs. E,dynamic,49.8795,44.9708,-4.9087,-18.8597,7.3647,4,0.76953,1.00000
+odom_heading_rmse_deg,C3,A vs. D,static,6.8226,2.3452,-4.4773,-6.9114,-2.2246,9,0.00586,0.02344
+odom_heading_rmse_deg,C3,A vs. D,dynamic,6.8224,2.3465,-4.4758,-6.9129,-2.2189,9,0.00586,0.02344
+odom_heading_rmse_deg,C2,A vs. B,static,6.8226,2.5571,-4.2654,-6.3389,-2.4668,10,0.00195,0.01562
+odom_heading_rmse_deg,C2,A vs. B,dynamic,6.8224,2.6550,-4.1673,-6.2560,-2.3951,10,0.00195,0.01562
+odom_heading_rmse_deg,C1,B vs. C,static,2.5571,10.0053,7.4481,6.1741,8.7510,0,0.00195,0.01562
+odom_heading_rmse_deg,C1,B vs. C,dynamic,2.6550,6.9263,4.2713,2.7513,5.8131,0,0.00195,0.01562
+odom_heading_rmse_deg,C4,C vs. E,static,10.0053,7.4214,-2.5838,-4.4736,-0.6568,7,0.08398,0.16797
+odom_heading_rmse_deg,C4,C vs. E,dynamic,6.9263,6.6667,-0.2596,-2.3985,1.8497,5,0.84570,0.84570

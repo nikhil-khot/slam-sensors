@@ -79,7 +79,7 @@ below and `Code/setup/README.md` step 3). The sensor notes (Stage 0.3) are writt
 | [`Project Log/Structure.md`](Project%20Log/Structure.md) | What every folder and file is for |
 | [`Project Log/Terms.md`](Project%20Log/Terms.md) | Glossary: ATE, RMSE, RPE, bags, seeds, configs, SLAM terms — and what each means in this project |
 | [`Project Log/Questions.md`](Project%20Log/Questions.md) | What we're trying to find out: the proposal's questions, upcoming design questions, things we noticed |
-| [`results/`](results/) | Run results in two sets: [`seed0/`](results/seed0/) (clean bags, one development run per condition) and `seeds1-10/` (the 100 official runs, Stage 4). Each has a `results.csv` = one row per run (compare runs here), plus one folder per config / world / seed, e.g. `results/seed0/A/static/s0/`: `metrics.json` (ATE, RPE), map, true / SLAM / odometry paths, RViz2 screenshot. Seed 0 (clean bag) now; seeds 1–10 in Stage 4 |
+| [`results/`](results/) | Run results in two sets: [`seed0/`](results/seed0/) (clean bags, one development run per condition) and [`seeds1-10/`](results/seeds1-10/) (the 100 official runs; findings in [`summary.md`](results/seeds1-10/summary.md)). Each has a `results.csv` = one row per run (compare runs here), plus one folder per config / world / seed, e.g. `results/seed0/A/static/s0/`: `metrics.json` (ATE, RPE), map, true / SLAM / odometry paths, RViz2 screenshot. Seed 0 (clean bag) now; seeds 1–10 in Stage 4 |
 | [`Deliverables/`](Deliverables/) | Proposal (later: report, slides) |
 
 ## The official dataset: two rosbags, recorded once

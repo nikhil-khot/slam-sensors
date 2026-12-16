@@ -14,9 +14,10 @@ Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two s
 > (2026-12-06). Full evaluation (3.5) ✅: ATE, RPE, map accuracy, ghost cells and a failure flag on every run; seed-0
 > summary in [`results/seed0/summary_s0.md`](../results/seed0/summary_s0.md). **Stages 3 and 4 complete (2026-12-15):**
 > freeze + repeat check (4.1) ✅ — tag `v1.0-runs`, repeat runs byte-identical; the 100 runs (4.2) ✅ in
-> `results/seeds1-10/`. Next: Stage 5, starting with the statistics (5.1). SLAM ATE static / dynamic: A 2.05 / 2.87 cm · B 14.4 / 12.8 · D 2.92 / 4.94 · C 32.2 / 46.6 · E 71.6 / 48.5 (C and E
-> vary from run to run) — every result in [`results/seed0/`](../results/seed0/)
-> ([`results.csv`](../results/seed0/results.csv): one row per run). Task-by-task status: [`Progress.md`](Progress.md).
+> [`results/seeds1-10/`](../results/seeds1-10/) ([`results.csv`](../results/seeds1-10/results.csv): one row per run). Mean SLAM ATE over
+> 10 seeds, static / dynamic (cm): A 4.13 / 10.31 · B 33.71 / 17.29 · C 40.79 / 41.55 · D 5.58 / 11.30 · E 44.26 / 43.42.
+> **Stage 5:** statistics + plots (5.1) ✅ — findings in [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md).
+> Next: the written analysis (5.2). The clean development runs stay in [`results/seed0/`](../results/seed0/). Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview
 
@@ -54,7 +55,7 @@ numbers are 10 noisy seeds per condition in Stage 4.2.
 | **0** | **Environment** | | | |
 | 0.1 | Setup kit + custom Waffle | Michael | Smoke test PASS on the reference laptop | [`Code/setup/README.md`](../Code/setup/README.md), IP §2.1 |
 | 0.2 | Every machine set up | all | `--check` all ok + manifest committed + smoke test PASS on all 3 machines | [`SETUP.md`](../SETUP.md) |
-| 0.3 | Sensor review (lidar, IMU, camera) | Michael | ½-page notes per sensor in `Deliverables/` | — |
+| 0.3 | Sensor review (lidar, IMU, camera) | — | Dropped as a separate task 2026-12-15 → part of the report (5.2) | — |
 | **1** | **Data** | | | |
 | 1.1 | Static + dynamic worlds | Michael | Same layout; RTAB-Map tracks the camera through the whole room; obstacles visible in `/scan` | IP §3 |
 | 1.2 | Route follower | Michael | 3 runs in a row, no teleop, path difference < 2 cm | IP §3 |
@@ -74,7 +75,7 @@ numbers are 10 noisy seeds per condition in Stage 4.2.
 | 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | Michael (all 100, reference laptop) | 100 `metrics.json` in `results.csv`, each with commit + manifest | IP §4 |
 | **5** | **Analysis** | | | |
 | 5.1 | Statistics + plots | all | mean ± std, paired tests, bar charts, error-over-time, overlays | IP §4.5 |
-| 5.2 | Written analysis | each owner | Report section per sensor + what the IMU contributes | — |
+| 5.2 | Written analysis | each owner | Report section per sensor + what the IMU contributes + strengths and limits of each sensor (was 0.3) | — |
 | **6** | **Extensions** (only after Stage 4) | | | |
 | 6.1 | Config F, conditions 11–12 | Alyssa + Nikhil | 20 runs evaluated like Level 2 | IP §1, §4.3 |
 | 6.2 | Random-motion world + long corridor | Michael | New bag(s), Config A + D re-run | IP §5 |
