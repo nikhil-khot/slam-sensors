@@ -1,0 +1,18 @@
+# Level 3 rosbags (Stage 6.2) -- written by Code/pipeline/record_level3.sh. Never edit by hand.
+bags:
+  random:
+    folder: ~/bags/level3/random
+    recorded: '2026-12-17'
+    commit: d51debe
+    sha256: d511d5289eddbc6af07834aa7f5a485b1bf412d24aa113657214c0ecb0da277b
+    size_mb: 1041.0
+    duration_s: 199.2
+    messages: 488871
+  corridor:
+    folder: ~/bags/level3/corridor
+    recorded: '2026-12-17'
+    commit: d51debe
+    sha256: fb0cab84dc23f4b36e08eaf2ac6cf1ab94f7b13beaf15401ea11bb9857b123cf
+    size_mb: 32.0
+    duration_s: 288.8
+    messages: 674015
