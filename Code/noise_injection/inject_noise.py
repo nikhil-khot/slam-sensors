@@ -4,6 +4,7 @@
   ~/.venvs/slam-eval/bin/python Code/noise_injection/inject_noise.py static 1     # -> ~/bags/noisy/static_s1/
   ... inject_noise.py dynamic 3 --no-camera     # lidar configs only (A, B, D): no camera topics, ~20 MB, not 1.5 GB
   ... inject_noise.py static 1 --scale 2         # every noise magnitude x2 (sweep, Stage 6.4) -> static_s1_x2
+  ... inject_noise.py corridor 1 --no-camera     # Level 3 worlds (Stage 6.2; random, corridor): from ~/bags/level3
 
 Reads ~/bags/official/<world> (SHA-256 checked against SHA256SUMS), adds the noise in noise_model.py and writes a
 rosbag2 MCAP bag with the same topics, QoS, timestamps and message order. Noisy: /odom, /imu, /scan,
@@ -105,16 +106,18 @@ class Streams:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('world', choices=['static', 'dynamic'])
+    ap.add_argument('world', choices=['static', 'dynamic', 'random', 'corridor'])
     ap.add_argument('seed', type=int, help='1, 2, ... (seed 0 = the clean official bag)')
     ap.add_argument('--scale', type=float, default=1.0, help='multiply every noise magnitude (default 1)')
     ap.add_argument('--no-camera', action='store_true', help='leave out the camera topics (lidar configs only)')
     ap.add_argument('--duration', type=float, default=0.0, help='only the first N seconds (quick tests)')
-    ap.add_argument('--bags', type=Path, default=Path.home() / 'bags/official', help='official bags folder')
+    ap.add_argument('--bags', type=Path, help='folder of the clean bag (default ~/bags/official; random and corridor: ~/bags/level3)')
     ap.add_argument('--out', type=Path, help='output bag folder (default ~/bags/noisy/<world>_s<seed>[...])')
     args = ap.parse_args()
     if args.seed < 1:
         sys.exit('seed 0 is the clean official bag -- use it directly; noisy seeds start at 1')
+    if args.bags is None:
+        args.bags = Path.home() / ('bags/official' if args.world in ('static', 'dynamic') else 'bags/level3')
 
     name = f'{args.world}_s{args.seed}'
     if args.scale != 1.0:

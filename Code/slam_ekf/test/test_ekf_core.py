@@ -113,3 +113,60 @@ def test_velocity_updates_do_not_move_the_pose():
 def test_params_from_dict_ignores_ros_keys():
     p = EkfParams.from_dict({'odom_topic': '/odom', 'use_sim_time': True, 'gyro_sigma': 1e-3})
     assert p.gyro_sigma == 1e-3
+
+
+# ---- visual odometry (Config F) --------------------------------------------------------------------------------------
+def add_vo(msgs, truth, every=2, frame=(0.0, 0.0, 0.0), err=lambda t: 0.0):
+    """VO poses = the true poses, seen in a VO frame placed at `frame`, with the distance error err(t) along x."""
+    fx, fy, fa = frame
+    c, s = math.cos(fa), math.sin(fa)
+    vo = [('vo', t, fx + c * (x + err(t)) - s * y, fy + s * (x + err(t)) + c * y, wrap(th + fa))
+          for t, x, y, th in truth[::every]]
+    return msgs + vo
+
+
+VO_GOOD = dict(vo_sigma_forward=0.001, vo_sigma_side=0.001, vo_sigma_turn=0.001, vo_gate_chi2=0.0)
+
+
+def test_vo_corrects_a_wheel_distance_error():
+    """Wheels report 5 % too little distance; accurate VO (in a shifted, turned frame) pulls the distance back."""
+    msgs, truth = simulate(60.0, after_still(lambda t: 0.13), after_still(lambda t: 0.02))
+    short = [(m[0], m[1], 0.95 * m[2], m[3]) if m[0] == 'odom' else m for m in msgs]
+    without, _ = run(short)
+    with_vo, ekf = run(add_vo(short, truth, frame=(3.0, -1.0, 1.0)), EkfParams(**VO_GOOD))
+    assert final_error(without, truth)[0] > 0.2
+    assert final_error(with_vo, truth)[0] < 0.1 * final_error(without, truth)[0]
+    assert ekf.n_vo == int(60.0 / ekf.p.vo_interval_s) - 1      # the first VO pose only sets the key
+
+
+def test_vo_linked_sideways_and_turn_errors():
+    """A camera that mistakes turning for sidestepping: told about that link, the filter trusts the pair's good
+    combination and ends with a smaller heading error than when it takes the two errors as independent."""
+    msgs, truth = simulate(60.0, after_still(lambda t: 0.13), lambda t: 0.0)
+    turned = [(m[0], m[1], m[2] + 0.002, m[3]) if m[0] == 'imu' and m[1] > 20.0 else m for m in msgs]   # gyro drifts
+    wobble = add_vo(turned, [(t, x, y - 4.0 * 0.02 * math.sin(t), 0.02 * math.sin(t)) for t, x, y, _ in truth])
+    errs = [final_error(run(wobble, EkfParams(vo_corr_side_turn=c))[0], truth)[1] for c in (-0.95, 0.0)]
+    assert abs(errs[0]) < abs(errs[1])
+
+
+def test_vo_with_a_large_sigma_changes_almost_nothing():
+    msgs, truth = simulate(30.0, after_still(lambda t: 0.13), lambda t: 0.0)
+    a, _ = run(msgs)
+    vague = EkfParams(vo_sigma_forward=10.0, vo_sigma_side=10.0, vo_sigma_turn=10.0)
+    b, _ = run(add_vo(msgs, truth, err=lambda t: 0.1 * math.sin(t)), vague)
+    assert math.hypot(a[-1][1] - b[-1][1], a[-1][2] - b[-1][2]) < 1e-4
+
+
+def test_vo_jump_is_rejected():
+    """VO jumps by 0.7 m for 10 s (a moving obstacle fills the image): the gate rejects both edges of the jump."""
+    msgs, truth = simulate(60.0, after_still(lambda t: 0.13), lambda t: 0.0)
+    out, ekf = run(add_vo(msgs, truth, err=lambda t: 0.7 if 30.0 < t < 40.0 else 0.0))
+    assert ekf.n_vo_rejected == 2
+    assert final_error(out, truth)[0] < 0.02
+
+
+def test_without_vo_the_filter_is_unchanged():
+    """Config D never calls vo(): the clone is never created and the covariance stays that of the plain filter."""
+    msgs, _ = simulate(20.0, after_still(lambda t: 0.13), after_still(lambda t: 0.1))
+    _, ekf = run(msgs)
+    assert ekf.key is None and not ekf.C.any()

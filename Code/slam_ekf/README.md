@@ -38,6 +38,38 @@ bash Code/pipeline/run_condition.sh dynamic D 0    # Condition 8
 
 Two runs of the same condition give byte-identical trajectories and maps.
 
+## Config F (Conditions 11 + 12, Stage 6.1)
+
+Config F = Config D + the camera as a third input: RTAB-Map's `rgbd_odometry` (the same node and settings as Config C)
+publishes visual odometry (VO) on `/rtabmap/odom`, `ekf_node` gets it through the parameter `vo_topic`. slam_toolbox
+is unchanged. Without `vo_topic` the filter is exactly Config D's.
+
+```bash
+bash Code/pipeline/run_condition.sh static F 1     # Condition 11, seed 1
+```
+
+How the camera is fused (`EkfCore.vo`):
+
+- VO gives a pose in its own, drifting frame, so only its **motion since a key pose 3 s ago** is used: z = [forward,
+  sideways, turn]. The filter keeps a copy of its own pose at the key time and that copy's covariance with the state
+  (*stochastic cloning*), so it knows how uncertain its own motion since then is. Then a new key pose is set.
+- This measures a displacement, so (unlike the speeds) it may correct the pose.
+- A VO motion that disagrees too much is rejected (Mahalanobis gate, 99.9 %); RTAB-Map's empty "lost" poses are skipped.
+- **Noise values are measured, not tuned on the results:** error of the VO motion over 3 s against ground truth, on
+  **development seeds 11 + 12** (both worlds, 4 runs; the official seeds 1–10 are not used): σ forward 4.2 cm, sideways
+  10.8 cm, turn 0.026 rad (1.5°), correlation sideways/turn −0.91: the camera can't tell a small turn from a small
+  sidestep. Leaving that link out costs most of the gain. The interval was chosen from 1, 2, 3 and 5 s on the same 4 runs.
+
+Odometry ATE on the development seeds (offline, cm), static / dynamic:
+
+| Seed | raw `/odom` | EKF, Config D | EKF, Config F |
+|---|---|---|---|
+| 11 | 28.5 / 28.5 | 25.3 / 25.5 | **10.7 / 8.3** |
+| 12 | 43.2 / 43.2 | 32.7 / 32.6 | **19.3 / 10.8** |
+
+RPE gets slightly worse (1.28 → 1.51, 2.23 → 2.39 cm/m static): each camera update shifts the pose a little.
+These runs also set the noise values, so the test is the official seeds: `results/level3/summary.md`.
+
 ## Interface (for Config D / E)
 
 - Subscribes to an odometry topic (`odom_topic`, default `/odom`; Config E: visual odometry) and `imu_topic`
@@ -45,7 +77,8 @@ Two runs of the same condition give byte-identical trajectories and maps.
 - Publishes `nav_msgs/Odometry` on `/odometry/ekf` (frame `odom` → `base_footprint`, with pose and twist
   covariance from the filter) and the TF `odom → base_footprint` (`publish_tf`), one per odometry message,
   stamped with that message's time. `use_sim_time: true`.
-- **Deterministic on replays:** messages are buffered and fed in header-stamp order, only up to the newest time both
+- **Deterministic on replays** (Config D; in Config F RTAB-Map's odometry itself varies from run to run): messages are
+  buffered and fed in header-stamp order, only up to the newest time all
   streams have reached, over reliable subscriptions — the node gives the same output as the offline runner
   (largest difference 0.17 mm over the whole seed-1 route).
 
