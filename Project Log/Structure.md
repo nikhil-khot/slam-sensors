@@ -58,7 +58,8 @@ EECE5550/
 │   │   ├── summarize.py               Table of Conditions 1-10 + ATE bar chart for one seed, from results.csv (--seed N)
 │   │   ├── poster_flicker.py          Check: how often distant posters vanish from the simulated camera images (Questions O9)
 │   │   ├── analyze_seeds.py           Seeds 1-10 (5.1): mean +- std, paired Wilcoxon tests + Holm, figures -> results/seeds1-10/analysis/
-│   │   └── analyze_level3.py          Level 3 (6.1, 6.2, 6.4): same statistics + figures -> results/level3/analysis/
+│   │   ├── analyze_level3.py          Level 3 (6.1, 6.2, 6.4): same statistics + figures -> results/level3/analysis/
+│   │   └── report_figures.py          Figures 3-7 of the final report at column width -> Deliverables/Report Figures/
 │   ├── noise_injection/               Stage 3.1 (Nikhil): seeded sensor noise on a copy of an official bag (Python, venv)
 │   │   ├── README.md                  How to run it; the noise model with a source for every value; design decisions
 │   │   ├── inject_noise.py            <world> <seed> [--no-camera] [--scale k] -> ~/bags/noisy/... + noise.yaml
@@ -135,7 +136,7 @@ EECE5550/
 │       └── analysis/                  Made by analyze_level3.py: tables.md, tests.csv + figures
 └── Deliverables/
     ├── EECE5550 Project Proposal.docx.pdf   The proposal (goals, Levels 1-3, Table I configs A-F)
-    └── Written Analysis.md            Text for the final report (5.2): one section per sensor, comparison, limits, references
+    └── Report Figures/                      Figures 3-7 of the final report (made by report_figures.py)
 ```
 
 ROS packages go under `Code/`. Because the repo sits at `~/eece5550_ws/src/EECE5550`, `colcon build` in

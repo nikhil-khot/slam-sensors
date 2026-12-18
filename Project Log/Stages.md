@@ -17,7 +17,7 @@ Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two s
 > [`results/seeds1-10/`](../results/seeds1-10/) ([`results.csv`](../results/seeds1-10/results.csv): one row per run). Mean SLAM ATE over
 > 10 seeds, static / dynamic (cm): A 4.13 / 10.31 · B 33.71 / 17.29 · C 40.79 / 41.55 · D 5.58 / 11.30 · E 44.26 / 43.42.
 > **Stage 5:** statistics + plots (5.1) ✅ — findings in [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md).
-> Written analysis (5.2) 🟡: draft in [`Deliverables/Written Analysis.md`](../Deliverables/Written%20Analysis.md), lidar section done, IMU/EKF and camera sections to be written by their owners. The clean development runs stay in [`results/seed0/`](../results/seed0/).
+> Written analysis (5.2) 🟡: the team writes it in the final report (due 2026-12-18). The clean development runs stay in [`results/seed0/`](../results/seed0/).
 > **Stage 6 (Level 3) ✅:** Config F, the random world, the corridor and the noise sweep: 180 runs scored, findings in [`results/level3/summary.md`](../results/level3/summary.md) (6.5 forfeited). Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview

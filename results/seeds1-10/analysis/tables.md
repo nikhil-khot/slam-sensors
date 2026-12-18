@@ -37,6 +37,23 @@ Lidar beams (of 360) that end within range on a surface facing along x, for a ro
 | static world | 79 | 40 | 3 | 0 | 0 | 9 | 16 | 84 | 133 |
 | dynamic world | 85 | 51 | 15 | 13 | 14 | 22 | 26 | 94 | 136 |
 
+## Error along the route (mean over 10 seeds)
+
+SLAM error at the end of each leg. *108-118 s* = largest position error in that time; in the dynamic world the obstacle "Cart N" is in front of the camera then.
+
+| Config | World | Position, end of leg 1 (cm) | Position, end of leg 2 (cm) | Position, end of leg 3 (cm) | Position, end of leg 4 (cm) | Heading, end of leg 1 (°) | Heading, end of leg 2 (°) | Heading, end of leg 3 (°) | Heading, end of leg 4 (°) | Position, 108-118 s (cm): mean, lowest-highest seed |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A (lidar + wheels) | static | 2.6 | 5.4 | 4.6 | 3.1 | 0.5 | 0.4 | 0.6 | 0.5 | 6, 3-10 |
+| A (lidar + wheels) | dynamic | 10.9 | 12.0 | 10.3 | 10.9 | 0.5 | 0.6 | 0.6 | 0.8 | 12, 5-18 |
+| B (lidar only) | static | 34.0 | 37.9 | 36.2 | 33.9 | 0.4 | 0.3 | 0.4 | 0.8 | 39, 28-46 |
+| B (lidar only) | dynamic | 14.9 | 18.5 | 15.6 | 13.8 | 0.5 | 0.4 | 0.5 | 0.8 | 20, 9-35 |
+| C (camera only) | static | 12.3 | 23.1 | 35.1 | 109.3 | 1.2 | 4.2 | 9.0 | 14.7 | 28, 12-53 |
+| C (camera only) | dynamic | 14.8 | 20.3 | 46.5 | 90.4 | 0.7 | 4.4 | 7.3 | 8.4 | 67, 39-87 |
+| D (lidar + EKF) | static | 4.5 | 7.6 | 6.4 | 4.8 | 0.4 | 0.3 | 0.3 | 0.4 | 7, 3-12 |
+| D (lidar + EKF) | dynamic | 11.6 | 13.3 | 11.5 | 10.9 | 0.3 | 0.3 | 0.3 | 0.7 | 14, 6-18 |
+| E (camera + EKF) | static | 16.6 | 24.8 | 57.6 | 89.8 | 1.2 | 5.1 | 6.5 | 16.3 | 36, 19-48 |
+| E (camera + EKF) | dynamic | 13.6 | 20.3 | 45.4 | 86.7 | 1.4 | 4.9 | 9.2 | 13.7 | 78, 48-108 |
+
 ## SLAM ATE (cm): planned comparisons
 
 | Question | Comparison | World | Mean, first | Mean, second | Difference [95 % interval] | Second lower in | p | p (Holm) | Significant |
