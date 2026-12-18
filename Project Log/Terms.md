@@ -4,7 +4,7 @@ The words we use in this project: what each one means in general, and what it me
 number or stage). Add a term whenever a new one comes up. Plans and stages: [`Stages.md`](Stages.md) · commands:
 [`Command List.md`](Command%20List.md) · **IP** = [Implementation Proposal](Implementation%20Proposal.pdf).
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 ---
 
@@ -60,6 +60,9 @@ number or stage). Add a term whenever a new one comes up. Plans and stages: [`St
 | **Cross-machine check** | Proof that every laptop gets the same numbers from the same input | Planned for Stage 4.1 (reference laptop 3×, the others once, before splitting the 100 runs). **Cut 2026-12-10:** one machine runs all 100 runs, so 4.1 is the freeze + a repeat check on the reference laptop. A spot check matched anyway (Mac: identical seed-1 noisy bag, same Condition 7 result) |
 | **Freeze** | Locking the code and software before the final experiments, so every result comes from the same setup | Stage 4.1 (2026-12-11): git tag **`v1.0-runs`** (code), ROS + Gazebo packages held at the versions in `Code/setup/manifests/reference_env.txt`, the official bags (`bags-v1`) + seeds. Anyone can re-run an official result from it. Checked by the **repeat check**: Conditions 1 + 7 on seed 1, 3× each, byte-identical |
 | **Mean ± std, paired test** *(Stage 5)* | Average and spread over the 10 seeds; a statistical test comparing two configs on the *same* seeds | How we'll say whether fusion really beats the baseline |
+| **Full fusion (Config F)** *(Stage 6)* | Combining every sensor: wheels, IMU, camera and lidar | Our EKF gets the camera's motion estimate as a third input, then slam_toolbox as in Config D. Conditions 11/12 (6.1) |
+| **Noise sweep, crossover point** *(Stage 6)* | Repeating an experiment at several noise strengths; the crossover is the strength where the other method starts to win | Every noise value × 0.5, 1, 2, 4 (`--scale`), same random draws. Question: from which level on does the EKF (D) give a better SLAM position than plain wheels (A)? (6.4) |
+| **Corridor problem** | Between two long parallel walls every lidar scan looks the same, so it can't tell how far along the robot is | Tested in a 20 m corridor: with 3.5 m reach the lidar sees only the two walls for about 8.6 m each way (6.2) |
 
 ## 4. Robot and sensors
 

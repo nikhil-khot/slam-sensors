@@ -1,0 +1,12 @@
+world: static
+config: A
+seed: 7
+date: '2026-12-17T01:24:47-05:00'
+commit: 7d9b4ad
+bag_sha256: 0141b56f4d2651c8874a3731dedfb788f549cffc82ed022eb90dd1f5471fd80e   # noisy copy, seed 7
+official_bag_sha256: 7e4bece4c61aaf418c01288945a113610b5f891fb80d6ae1d2559b7e132fceed
+noise_commit: 7d9b4ad
+noise_scale: 2   # every noise magnitude x 2
+bag_without_camera: true   # same noise on every other topic
+machine: x86_64 283b58f3   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}
