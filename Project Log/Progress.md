@@ -17,6 +17,9 @@ Tasks, stage numbers and owners follow the
 | 2026-12-10 | **69%** | 89% | 56% | 0% | Full evaluation (3.5) done: every run is now also scored on **map accuracy** (SLAM's map vs. the true map from `lab_layout.py`), **ghost obstacles** and a **failure flag** (lost track: < 95 % of the route covered or > 2 m off). Seed 0: A and D maps 2.4–3.3 cm off, B ~7 cm, C and E 14–34 cm; the lidar configs leave ~0.57 m² of ghost obstacles in the dynamic world; no official run fails, while the four broken camera runs from before the fix all do. Seed-0 summary: [`results/seed0/summary_s0.md`](../results/seed0/summary_s0.md). **Stage 3 complete → Stage 4 next** |
 | 2026-12-11 | **79%** | 89% | 72% | 0% | Freeze + repeat check (4.1) done: tag `v1.0-runs` (environment identical to the pinned manifest, packages held); Conditions 1 + 7 on seed 1 run 3× each give byte-identical paths, maps and scores. Seeds 1–10 run with one command (`run_seeds.sh`, rehearsed on seed 1); results split into `results/seed0/` and `results/seeds1-10/`. First noisy result (seed 1): D beats A (2.36 vs. 4.28 cm static). **The 100 official runs (4.2) started:** seeds 1–3 (30 runs) all scored, from the frozen tag. **Next: seeds 4–10** |
 | 2026-12-15 | **93%** | 100% | 89% | 0% | **All 100 official runs done (4.2 ✅):** Conditions 1–10 × seeds 1–10, all scored from the frozen tag `v1.0-runs`; 1 run has the failure flag (Condition 5, seed 8). Mean SLAM ATE (static / dynamic, cm): A 4.13 / 10.31, B 33.71 / 17.29, C 40.79 / 41.55, D 5.58 / 11.30, E 44.26 / 43.42. **Level 1 complete:** the sensor review (0.3) is no longer a separate task, it moves into the final report (5.2). **Statistics + plots (5.1) done:** [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md). Wheels help lidar SLAM a lot (significant); the EKF improves odometry and heading (significant) but not the SLAM position; the IMU makes no measurable difference for the camera. **Next: the written analysis (5.2)** |
+| 2026-12-16 | **97%** | 100% | 94% | 0% | **Written analysis (5.2) started:** [`Written Analysis.md`](../Deliverables/Written%20Analysis.md) has the lidar section, the comparison, the limits and the changes from the proposal; the IMU/EKF and camera sections are outlines for their owners. New finding: distant posters flicker in the simulated camera images (Questions O9), reported as a limit of the camera results |
+| 2026-12-16 | **97%** | 100% | 94% | 50% | **Level 3 started:** 6.1 (Config F), 6.2 (random obstacles, long corridor) and 6.4 (noise sweep) are built and tested on development seeds; both official Level 3 recordings are done, the runs come next. 6.5 (walking people) forfeited |
+| 2026-12-17 | **97%** | 100% | 94% | 100% | **Level 3 done:** all 180 runs scored, findings in [`results/level3/summary.md`](../results/level3/summary.md). Config F (camera as a third EKF input) cuts the odometry error from 18 to ~10 cm, but not the SLAM error; no noise level from ×0.5 to ×4 at which the EKF improves the SLAM position; random obstacles are no harder than circling ones; in the 20 m corridor lidar SLAM is ~91 cm off, worse than the EKF's odometry alone (50 cm) |
 
 **How the % is calculated**
 - Each task scores ⬜ Not started = 0, 🟡 In progress = 50, ✅ Done = 100.
@@ -64,7 +67,7 @@ in the repo under `results/seed0/<config>/<world>/s0/` (seed 0; the official see
 
 **Level 1 success criteria (proposal):** robot follows the scripted route with no teleop, slam_toolbox builds a map of the static world, RViz2 shows the estimated and true trajectories, and the pipeline computes baseline ATE.
 
-## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (89%)
+## Level 2 — Core result: sensor fusion vs. baseline in static and dynamic worlds  (94%)
 
 | # | Task | Owner | Status | Done when | Notes |
 |---|---|---|---|---|---|
@@ -79,18 +82,18 @@ in the repo under `results/seed0/<config>/<world>/s0/` (seed 0; the official see
 | 4.2 | Conditions 1–10 (Configs A–E × static + dynamic) × 10 seeds (100 runs) | Michael | ✅ | 100 `metrics.json` in `results.csv`, each with commit + manifest | slam_toolbox **sync** mode, so slower machines don't skip scans; playback in real time (~3.5 min per run, `RATE=0.5` on a slow machine). One command per run (`run_condition.sh <world> <config> <seed>`). **All 100 runs by Michael on the reference laptop** (2026-12-10; was: split by seed across the three machines). **Disk:** the noisy bags are made one seed at a time (both worlds, ~3 GB), all 10 conditions run on them, then they are deleted — all 20 full bags (~30 GB; C and E need the camera) don't fit in the laptop's free space (~31 GB). Headless, no RViz2 screenshots; `plot.png` + `map_check.png` drawn from the files. **Done 2026-12-15:** 100 of 100 scored, all stamped `cae2b47`, coverage 100 %; 1 run has the failure flag (Condition 5, seed 8). Condition 6, seed 7 was redone (the laptop slept during the first try); 2 Condition 6 runs not scored the first time (true path missing 2–4 poses at ~0.4 s) were redone |
 | **5** | **Analysis** | | | | |
 | 5.1 | Statistics + plots | all | ✅ | mean ± std, paired tests, bar charts, error-over-time, overlays | **Showcase figures (decided 2026-12-10):** (1) SLAM ATE per config, each of the 10 seeds as a dot + mean ± std, static next to dynamic; (2) A vs. D on the same noisy seed, side by side (`plot.png`): raw wheel odometry vs. our EKF, both SLAM paths over the true path. No RViz2 screenshots for the 100 runs **Done 2026-12-15:** `Code/evaluation/analyze_seeds.py` → [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md) (findings) + `analysis/` (tables, all tests, 8 figures). Wilcoxon paired by seed + Holm, as planned |
-| 5.2 | Written analysis | each owner | ⬜ | Report section per sensor + what the IMU contributes + **strengths and limits of lidar, IMU and camera for SLAM** (was task 0.3) | The course proposal lists this review as a Level 1 goal and names the ultrasonic sensor too → one sentence on why it was dropped (2026-12-10). **Before writing:** decide on the demo recording (Other tracked items) |
+| 5.2 | Written analysis | each owner | 🟡 | Report section per sensor + what the IMU contributes + **strengths and limits of lidar, IMU and camera for SLAM** (was task 0.3) | The course proposal lists this review as a Level 1 goal and names the ultrasonic sensor too → one sentence on why it was dropped (2026-12-10). **2026-12-16:** draft in [`Deliverables/Written Analysis.md`](../Deliverables/Written%20Analysis.md): lidar section and the shared sections written; IMU/EKF (Nikhil) and camera (Alyssa) sections are outlines with checked numbers, their text is still to be written |
 
-## Level 3 — Extra credit: more sensors, harder environments  (0%)
+## Level 3 — Extra credit: more sensors, harder environments  (100%)
 
 Only after Stage 4.
 
 | # | Task | Owner | Status | Done when |
 |---|---|---|---|---|
-| 6.1 | Config F, conditions 11–12 | Alyssa + Nikhil | ⬜ | 20 runs evaluated like Level 2 |
-| 6.2 | Random-motion world + long corridor | Michael | ⬜ | New bag(s), Config A + D re-run |
-| 6.4 | Noise-level sweep (×0.5, ×1, ×2, ×4) | Nikhil | ⬜ | ATE vs. noise level for A vs. D; crossover point reported |
-| 6.5 | Walking-people world (added 2026-12-03) | Michael | ⬜ | A third bag: the dynamic lab with 3 animated walking people (Gazebo actors) instead of the cylinders, same route; lidar sees their legs; Config A + D (+ C) re-run and compared with the cylinder world (ATE, ghost cells) |
+| 6.1 | Config F, conditions 11–12 | Michael | ✅ | 20 runs evaluated like Level 2 |
+| 6.2 | Random-motion world + long corridor | Michael | ✅ | New bag(s), Config A + D re-run |
+| 6.4 | Noise-level sweep (×0.5, ×1, ×2, ×4) | Michael | ✅ | ATE vs. noise level for A vs. D; crossover point reported |
+| 6.5 | Walking-people world (added 2026-12-03) | Michael | 🚫 Forfeited | **Forfeited 2026-12-16, won't be done** (not counted in the %). Was: a third bag: the dynamic lab with 3 animated walking people (Gazebo actors) instead of the cylinders, same route; lidar sees their legs; Config A + D (+ C) re-run and compared with the cylinder world (ATE, ghost cells) |
 
 ## Other tracked items (not in %)
 
@@ -99,7 +102,8 @@ Only after Stage 4.
 | Fix proposal draft inconsistencies | ⬜ | (1) Fig. 1 config letters/SLAM assignment don't match Table I. Fig. 1: B = Fused, C = Lidar only, D = Vision only, E = Full fusion; slam_toolbox A/B/C/E, RTAB-Map D. Table I: B = Lidar, C = Vision, D = Lidar+IMU, E = Vision+IMU, F = Full; RTAB-Map C/E. (2) Fig. 1 caption says six configs A–F, figure shows five. (3) Abstract leads with camera fusion (Config F = Level 3 extra credit). (4) Level 1 reviews ultrasonic, which only appears in Level 3 (and is dropped from Level 3, 2026-12-10). |
 | Team git repo | ✅ | https://github.com/mic0430/EECE5550_Proj (private) — clone into `~/eece5550_ws/src/EECE5550` |
 | Short setup guide for teammates (on the repo) | ✅ | [`SETUP.md`](../SETUP.md): Ubuntu 22.04 (WSL2 / Mac ARM64 VM) → GitHub login → clone + install → `--check` + smoke test → manifest on a `setup/<name>` branch + pull request → try the simulation |
-| Demo recording (decide before writing the report) | ⬜ | Optional: one RViz2 screen recording of a single noisy run (Config A or D, dynamic world: the map being built, ghost obstacles appearing). Only A or D: they repeat exactly, so recording doesn't change a result. Decide whether it's needed before the report (5.2) |
+| **Final report: due Fri 2026-12-18, 23:59** (accepted until Sat 12-19, noon) | 🟡 | PDF (or zip with supporting material), one upload per team. IEEE two-column template, 11-pt Times New Roman, at most 8 pages with references. Sections: abstract 10 %, introduction 15 %, objectives and scope 15 %, methods 20 %, results and discussion 30 % (Levels 1 + 2), **Level 3 as its own section** (extra credit), conclusion and future work 10 %, references. Source for the results: [`Written Analysis.md`](../Deliverables/Written%20Analysis.md) |
+| Demo recording (decide before writing the report) | ⬜ | **2026-12-16: the report is being written without it**; can still be added if a video is needed. Optional: one RViz2 screen recording of a single noisy run (Config A or D, dynamic world: the map being built, ghost obstacles appearing). Only A or D: they repeat exactly, so recording doesn't change a result. Decide whether it's needed before the report (5.2) |
 | Update the Implementation Proposal | ⬜ | Architecture diagram still shows the old repo link (now `mic0430/EECE5550_Proj`); name the shared folder for bags; Mac role is inconsistent (Sec. 2.3 "develops + runs" vs. risks table "only replays bags"); Sec. 2.1 says "one teammate reviews" → now mic0430 reviews and merges; bags are shared via a GitHub Release, not a shared folder/OneDrive; route follower lives in `tb3_slam_sim` (not a separate `route_follower/` package) |
 | Seeds 1–10 in `run_condition.sh` | ✅ | Done 2026-12-11 (PR #24): reads the noisy bags (`~/bags/noisy/<world>_s<seed>`) and checks them against their `noise.yaml`; `run_seeds.sh` runs all seeds |
 | Noise-model decisions | ✅ | From `Code/noise_injection/README.md`: (1) a wheel slip *lowers* the reported distance (as the Implementation Proposal says), but a real slipping wheel spins without moving, so its encoder *over*-reports; (2) lidar σ 1 cm (stock TurtleBot3 simulation) is optimistic: the LDS-01 datasheet allows ±5 % beyond 0.5 m. Decide before Stage 4. **Decided 2026-12-11: both kept as they are, reported as limitations** (Key decisions) |
@@ -143,6 +147,10 @@ Only after Stage 4.
 | 2026-12-11 | **Results in two folders:** `results/seed0/` (clean bags, one development run per condition) and `results/seeds1-10/` (the 100 official runs), each with its own `results.csv` | Keeps the preliminary seed-0 numbers apart from the official ones; same `<config>/<world>/s<seed>/` layout inside, so every script works on both |
 | 2026-12-15 | **Sensor review (0.3) dropped as a separate task**; the strengths and limits of lidar, IMU and camera are written in the final report (5.2) | It isn't one of the proposal's Level 1 success criteria, and the report can back it up with our own results. Level 1 counts as complete (8 of 8 tasks) |
 | 2026-12-15 | **Heading error and rotation drift added to the statistics** (`analyze_seeds.py`); the runs and their `metrics.json` are unchanged | A and D differ in drift but not in ATE, and the planned metrics couldn't show why. Added after the runs, so the summary says so |
+| 2026-12-16 | **Task 6.5 (walking people) forfeited**; 6.1, 6.2 and 6.4 go ahead, all owned by Michael (6.1 was Alyssa + Nikhil, 6.4 was Nikhil) | The time left goes into the three tasks that answer open questions (X1, X2, X4). The row stays in the table, not counted in the % |
+| 2026-12-16 | **Level 3 is developed on seeds 11 + 12**, never on the official seeds 1–10. The camera's noise values in Config F's EKF are the error measured on those seeds against the true path | Settings chosen on the test seeds would make Config F look better than it is |
+| 2026-12-16 | **Noise sweep: the EKF keeps its ×1 settings at every noise level** | A real robot doesn't know its noise level either. The result then says how D copes with noise it wasn't set up for (to state in the report) |
+| 2026-12-16 | **A and D in Level 3 run four at a time at double speed, from bags without the camera; Config F runs alone in real time** | Checked: gives the official seed-1 results of A and D byte for byte, and the sweep takes ~1 h instead of ~7 h. F uses RTAB-Map's camera odometry, which depends on the computer's load (O7) |
 
 ---
 
@@ -373,3 +381,28 @@ Only after Stage 4.
   - **C vs. E:** no measurable effect of the IMU on camera SLAM.
   - **Static vs. dynamic:** A and D get ~6 cm worse (significant), the camera configs show no change we could measure.
 - **Next:** the written analysis (5.2). First decide whether the report needs a demo recording (Other tracked items).
+
+### Session 14 — 2026-12-16
+- PR #26 (statistics, 5.1) merged.
+- **Written analysis (5.2) started** → [`Deliverables/Written Analysis.md`](../Deliverables/Written%20Analysis.md). Written: question and short answer,
+  setup, **lidar section**, which sensors to use, limits, changes from the proposal, references (all checked online). Outlines with checked numbers:
+  IMU and EKF (Nikhil), camera (Alyssa). Level 2 94 %, overall **97 %**.
+- **Our A vs. D result matches the literature:** Merrick and Nandikolla (2026, reference [1] of the proposal) also find that an EKF improves the odometry
+  a lot (61–75 % less error; ours 69 %) without a proportional gain after SLAM, on recorded data from a real robot.
+- **Found while checking the camera results (Questions O9):** distant posters flicker in the simulated camera images. C and E may be somewhat worse than with
+  clean images. Reported as a limit; nothing was re-run.
+- **Camera error explained:** it comes from heading drift that grows along the route (C static: 1° after leg 1, 15° at the end), and in the dynamic world the
+  camera is misled for ~10 s when a moving obstacle fills part of the image (~113 s). New table "Error along the route" in `tables.md`.
+- **Level 3 started (evening):** 6.5 forfeited; 6.1, 6.2 and 6.4 built and tested; no official runs yet.
+  - **Config F (6.1):** our EKF takes the camera's motion (visual odometry) as a third input, then slam_toolbox as in D. The camera confuses small
+    turns with small sidesteps (correlation −0.9); only after the filter was told so did the camera help clearly.
+  - **Two new worlds (6.2):** the lab with the 3 obstacles wandering at random, and a 20 m × 2 m corridor (35 m there and back). Rehearsal recordings
+    are fine: obstacles within 2.5 cm of their planned paths and never closer than 0.76 m to the robot (centre to centre).
+  - **Noise sweep (6.4):** every noise value × 0.5, 2 and 4 for A and D; ×1 = the official runs.
+  - One command per part: `Code/pipeline/run_level3.sh fusion | worlds | sweep`.
+- **Official Level 3 recordings done** (night to 2026-12-17, code `d51debe`): random world 199.2 s, obstacles within 2.5 cm of their planned paths;
+  corridor 288.8 s. Both routes finished, checksums in `Code/pipeline/datasets_level3.yaml`.
+- **Owners:** 6.1 and 6.4 move to Michael.
+- **The 180 Level 3 runs are done** (2026-12-17, finished 16:11, code `7d9b4ad`): all scored; 2 have the failure flag, both in the corridor (error > 2 m at some
+  point). Statistics, figures and findings: [`results/level3/summary.md`](../results/level3/summary.md). Noise sweep: **no crossover found** up to ×4.
+- **Next:** the final report (due 2026-12-18): results, Level 3 section, conclusion.

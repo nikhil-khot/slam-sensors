@@ -5,7 +5,7 @@ the ones coming up in the next stages, and new ones we notice along the way. Eac
 (which configs / conditions, which score, which stage) and **what we know so far**. Words: [`Terms.md`](Terms.md) ·
 stages: [`Stages.md`](Stages.md) · status: [`Progress.md`](Progress.md).
 
-Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-15
+Status: ⬜ open · 🟡 partly answered · ✅ answered · **Last updated:** 2026-12-16
 
 Conditions (proposal Table I): A 1/2 · B 3/4 · C 5/6 · D 7/8 · E 9/10 · F 11/12 (static / dynamic world).
 
@@ -58,10 +58,10 @@ Seed-0 results for every condition, with findings per question: [`results/seed0/
 
 | # | Question | How we answer it | Status |
 |---|---|---|---|
-| X1 | Does **full fusion** (lidar + EKF of wheel, IMU and camera visual odometry) beat lidar + wheel + IMU? | F vs. D (11 vs. 7, 12 vs. 8) | ⬜ |
-| X2 | How do the configs cope with **obstacles moving randomly** and with a **long corridor** (few features along the way)? | New bag(s), Config A + D re-run (6.2) | ⬜ |
-| X4 | **At what noise level does fusion start to matter?** | Noise ×0.5, ×1, ×2, ×4 for A vs. D: where the ATE curves cross (6.4) | ⬜ |
-| X5 | Do **realistic walking people** hurt SLAM more than simple moving cylinders? | The lidar (13 cm high) sees two moving legs instead of one solid cylinder; the camera sees a whole moving person. Third bag with animated people on the same route, Config A + D (+ C) re-run, compared with the cylinder world: ATE, ghost cells (6.5) | ⬜ |
+| X1 | Does **full fusion** (lidar + EKF of wheel, IMU and camera visual odometry) beat lidar + wheel + IMU? | F vs. D (11 vs. 7, 12 vs. 8) | ✅ **Only before SLAM:** odometry ATE 18.0 → 10.6 / 10.0 cm (significant); SLAM ATE 5.6 vs. 5.9 cm static, 11.3 vs. 9.8 cm dynamic (not significant). Details: [`summary.md`](../results/level3/summary.md) |
+| X2 | How do the configs cope with **obstacles moving randomly** and with a **long corridor** (few features along the way)? | New bag(s), Config A + D re-run (6.2) | ✅ **Random motion:** no harder than circles (A 7.9, D 8.0 cm). **Corridor:** SLAM breaks down along its plain part (A 91, D 92 cm), worse than the EKF's odometry alone (50 cm) |
+| X4 | **At what noise level does fusion start to matter?** | Noise ×0.5, ×1, ×2, ×4 for A vs. D: where the ATE curves cross (6.4) | ✅ **For the SLAM position at no level up to ×4** (no significant difference anywhere). For heading: from ×1 up in both worlds, about 60 % less error |
+| X5 | *(forfeited 2026-12-16, won't be answered)* Do **realistic walking people** hurt SLAM more than simple moving cylinders? | The lidar (13 cm high) sees two moving legs instead of one solid cylinder; the camera sees a whole moving person. Third bag with animated people on the same route, Config A + D (+ C) re-run, compared with the cylinder world: ATE, ghost cells (6.5) | ⬜ |
 
 ## 4. Questions coming up in the next stages (design decisions)
 
@@ -268,6 +268,15 @@ Seed-0 results for every condition, with findings per question: [`results/seed0/
   static). But SLAM's scan matching already keeps A's heading within about 1°. What remains is distance error, and there the EKF has only the same wheels: at the
   end of the first leg the odometry is 4.2 cm short for A and 3.7 cm for D. In the dynamic world SLAM ends that leg 10.6 (A) and 11.6 cm (D)
   short, more than its own odometry, so that part comes from the scan matching. Details: [`summary.md`](../results/seeds1-10/summary.md), finding 2.
+
+### O9 — 2026-12-16 — Do the simulated camera images make the camera configs look worse than they should? 🟡
+- **Seen:** in the official recordings, parts of distant posters vanish for single frames, also in the static world (e.g. at 113.06, 113.12 and 113.39 s).
+- **Cause (likely):** the posters hang 2 mm in front of the walls; from far away the renderer can't tell which of the two is in front.
+- **What we checked:** [`poster_flicker.py`](../Code/evaluation/poster_flicker.py) on both official bags, ~2,000 poster views each. Views that miss more than a fifth of the
+  poster: 0 % below 3 m, 2 % at 3–4 m, about 15 % from 4 m on, 24–28 % from 7 m on.
+- **So far:** posters are the camera's main source of features, so C and E may be somewhat worse than with clean images. The lidar isn't affected (posters stand only 7 mm out from the wall).
+  Comparisons within the camera (C vs. E) use the same images. Reported as a limit of the lidar vs. camera comparison (C1).
+- **Still open:** how much it matters. Test: record the static world again with posters 2 cm in front of the walls and run C several times on both recordings.
 
 <!-- New observation template:
 ### O<n> — <YYYY-MM-DD> — <question> ⬜/🟡/✅

@@ -10,6 +10,7 @@ Usually started by Code/pipeline/run_condition.sh. Runs, on the bag's clock:
       C: RTAB-Map rgbd_odometry (camera only) + RTAB-Map (config/rtabmap.yaml)
       D: Code/slam_ekf (wheel odometry /odom + IMU /imu) as odom -> base_footprint TF + slam_toolbox (same as A)
       E: rgbd_odometry + robot_localization EKF (visual odometry + IMU, config/ekf_standin.yaml) + RTAB-Map
+      F: Config D + the camera (Level 3, Stage 6.1): Code/slam_ekf also fuses rgbd_odometry's motion; same slam_toolbox
   + Code/evaluation/pose_recorder.py (traj_est/gt/odom.tum in `out`; traj_odom = the odometry SLAM is given)
   + ros2 bag play --clock -r <rate>, started only once SLAM and the recorder subscribe (wait_for_subscribers.py)
 When the bag ends: the map is saved to out/map.pgm + map.yaml and everything stops.
@@ -49,6 +50,7 @@ TOPICS = {
     'C': CAMERA + ['/scan', '/ground_truth'],
     'D': ['/scan', '/odom', '/imu', '/ground_truth'],
     'E': CAMERA + ['/imu', '/scan', '/ground_truth'],
+    'F': CAMERA + ['/scan', '/odom', '/imu', '/ground_truth'],
 }
 # Who must be listening before the bag starts (else the start of the bag is missed and the result changes).
 _VO = {topic: ['rgbd_odometry', 'rtabmap'] for topic in CAMERA}
@@ -65,9 +67,13 @@ LISTENERS = {
     'E': {**_VO, '/imu': ['ekf_filter_node'], '/rtabmap/odom': ['ekf_filter_node'],
           '/odometry/ekf': ['rtabmap', 'pose_recorder'], '/scan': ['pose_recorder'],
           '/ground_truth': ['pose_recorder']},
+    'F': {**{topic: ['rgbd_odometry'] for topic in CAMERA}, '/rtabmap/odom': ['slam_ekf'],
+          '/scan': ['slam_toolbox', 'pose_recorder'], '/odom': ['slam_ekf'], '/imu': ['slam_ekf'],
+          '/odometry/ekf': ['pose_recorder'], '/ground_truth': ['pose_recorder']},
 }
 # The odometry SLAM is given, recorded as traj_odom.tum.
-ODOM_TOPIC = {'A': '/odom', 'B': '/odom_rf2o', 'C': '/rtabmap/odom', 'D': '/odometry/ekf', 'E': '/odometry/ekf'}
+ODOM_TOPIC = {'A': '/odom', 'B': '/odom_rf2o', 'C': '/rtabmap/odom', 'D': '/odometry/ekf', 'E': '/odometry/ekf',
+              'F': '/odometry/ekf'}
 # After creating its publishers, the player waits this long before playing, so they connect to every listener.
 # 1 s was too short now and then (3 times, with and without RViz2): the listeners got nothing for the bag's first
 # ~2 s and the run was not scored. A new ROS program that misses the others' first announcements only finds them
@@ -77,11 +83,31 @@ PLAY_DELAY_S = '5.0'
 
 def slam_nodes(config, sim_time):
     """The odometry + SLAM nodes of one configuration."""
-    if config in ('A', 'B', 'D'):
-        if config == 'D':
+    rtabmap_yaml = os.path.join(CONFIG_DIR, 'rtabmap.yaml')
+    images = [('rgb/image', '/camera/image_raw'), ('rgb/camera_info', '/camera/camera_info'),
+              ('depth/image', '/camera/depth/image_raw')]
+    # How RTAB-Map receives the camera (2026-12-06). By default it subscribes "best effort": DDS then drops any image
+    # that doesn't arrive in one go, and with ~2 MB per RGB + depth pair ~80 % of the frames never reached the
+    # odometry (~3 of 15 per second) -> it lost track in the turns. qos 1 = reliable: every frame arrives.
+    # Queues of 10 messages per topic / 30 to match them up, instead of 1, so a busy moment doesn't drop a frame.
+    camera_input = {'qos': 1, 'qos_camera_info': 1, 'topic_queue_size': 10, 'sync_queue_size': 30}
+    visual_odometry = Node(
+        package=RTABMAP_ODOM_PKG, executable='rgbd_odometry', name='rgbd_odometry', namespace='rtabmap',
+        output='log', remappings=images,
+        # Our camera stamps RGB, depth and camera_info identically -> exact sync (approx_sync paired an RGB image
+        # with a neighbouring depth image whenever one of the two had been dropped).
+        parameters=[rtabmap_yaml, sim_time, camera_input, {
+            'frame_id': 'base_footprint', 'odom_frame_id': 'odom', 'approx_sync': False,
+            'wait_for_transform': 0.2,
+            'publish_tf': config == 'C'}])      # Configs E, F: the EKF publishes odom -> base_footprint instead
+    if config in ('A', 'B', 'D', 'F'):
+        if config in ('D', 'F'):
             # Config D: our EKF (Code/slam_ekf, wheel odometry + IMU gyro) publishes odom -> base_footprint.
-            odometry = Node(package='slam_ekf', executable='ekf_node', name='slam_ekf', output='log',
-                            parameters=[os.path.join(CODE, 'slam_ekf', 'config', 'ekf.yaml'), {'publish_tf': True}])
+            # Config F: the same filter with the camera's visual odometry as a third input.
+            odometry = Node(package='slam_ekf', executable='ekf_node', name='slam_ekf',
+                            output='both' if config == 'F' else 'log',     # F: how many camera updates were used
+                            parameters=[os.path.join(CODE, 'slam_ekf', 'config', 'ekf.yaml'),
+                                        {'publish_tf': True, 'vo_topic': '/rtabmap/odom' if config == 'F' else ''}])
         elif config == 'B':
             # Config B: rf2o estimates the motion from consecutive scans alone (no wheels, no IMU), stamped with the
             # scan's time. It starts at the identity pose (no init topic) and checks for a new scan `freq` times a
@@ -96,28 +122,13 @@ def slam_nodes(config, sim_time):
             # Config A: the raw wheel odometry is the odometry SLAM gets.
             odometry = Node(package='tb3_slam_sim', executable='odom_to_tf.py', output='log',
                             parameters=[sim_time, {'odom_topic': '/odom'}])
-        return [
+        return ([visual_odometry] if config == 'F' else []) + [
             odometry,
             Node(package='slam_toolbox', executable='sync_slam_toolbox_node', name='slam_toolbox', output='log',
                  parameters=[os.path.join(CONFIG_DIR, 'slam_toolbox_sync.yaml')]),
         ]
-    rtabmap_yaml = os.path.join(CONFIG_DIR, 'rtabmap.yaml')
-    images = [('rgb/image', '/camera/image_raw'), ('rgb/camera_info', '/camera/camera_info'),
-              ('depth/image', '/camera/depth/image_raw')]
-    # How RTAB-Map receives the camera (2026-12-06). By default it subscribes "best effort": DDS then drops any image
-    # that doesn't arrive in one go, and with ~2 MB per RGB + depth pair ~80 % of the frames never reached the
-    # odometry (~3 of 15 per second) -> it lost track in the turns. qos 1 = reliable: every frame arrives.
-    # Queues of 10 messages per topic / 30 to match them up, instead of 1, so a busy moment doesn't drop a frame.
-    camera_input = {'qos': 1, 'qos_camera_info': 1, 'topic_queue_size': 10, 'sync_queue_size': 30}
     nodes = [
-        Node(package=RTABMAP_ODOM_PKG, executable='rgbd_odometry', name='rgbd_odometry', namespace='rtabmap',
-             output='log', remappings=images,
-             # Our camera stamps RGB, depth and camera_info identically -> exact sync (approx_sync paired an RGB image
-             # with a neighbouring depth image whenever one of the two had been dropped).
-             parameters=[rtabmap_yaml, sim_time, camera_input, {
-                 'frame_id': 'base_footprint', 'odom_frame_id': 'odom', 'approx_sync': False,
-                 'wait_for_transform': 0.2,
-                 'publish_tf': config == 'C'}]),      # Config E: the EKF publishes odom -> base_footprint instead
+        visual_odometry,
         Node(package=RTABMAP_SLAM_PKG, executable='rtabmap', name='rtabmap', namespace='rtabmap', output='log',
              arguments=['--delete_db_on_start'],
              remappings=images + [('odom', '/rtabmap/odom' if config == 'C' else '/odometry/ekf'),
@@ -201,7 +212,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('bag', description='Bag folder, e.g. ~/bags/official/static'),
         DeclareLaunchArgument('out', description='Run folder for trajectories + map, e.g. <repo>/results/seed0/A/static/s0'),
-        DeclareLaunchArgument('config', default_value='A', description='Configuration (A, B, C, D or E)'),
+        DeclareLaunchArgument('config', default_value='A', description='Configuration (A, B, C, D, E or F)'),
         DeclareLaunchArgument('rate', default_value='1.0', description='Playback speed (1 = real time; 0.5 for slow machines)'),
         DeclareLaunchArgument('rviz', default_value='false', description='Show RViz2 (stays open until you close it)'),
         OpaqueFunction(function=setup),

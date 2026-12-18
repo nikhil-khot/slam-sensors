@@ -23,16 +23,33 @@
 #    flag (map_metrics.py), then rebuilds that set's results.csv (results/seed0/ or results/seeds1-10/;
 #    one row per run, Code/evaluation/collect_results.py).
 # A run whose metrics.json already exists is skipped (so an interrupted batch resumes); RERUN=1 forces it.
+#
+# Level 3 (Stage 6; whole batches: Code/pipeline/run_level3.sh). Results go to results/level3/ instead:
+#   bash Code/pipeline/run_condition.sh static F 1                # Config F (Conditions 11 / 12) -> config_f/ (seed 0: results/seed0/)
+#   NOISE_SCALE=2 bash Code/pipeline/run_condition.sh static D 1  # every noise magnitude x2 -> noise_sweep/x2/
+#   bash Code/pipeline/run_condition.sh random A 1                # worlds random / corridor (bags in ~/bags/level3) -> worlds/
+#   NO_CAMERA=1 ...     # A, B, D only: a noisy bag without the camera topics (20 MB, ~15 s to make); same noise on the rest
+#   PARALLEL=1 ROS_DOMAIN_ID=31 ...   # allow other replays next to this one; each needs its own ROS_DOMAIN_ID (A, B, D only)
+#   COLLECT=0 ...       # don't rebuild results.csv after this run (the batch does it once at the end)
 # All 100 runs of seeds 1-10, one seed at a time: Code/pipeline/run_seeds.sh.
 # =============================================================================
 set -euo pipefail
-WORLD="${1:?usage: run_condition.sh <static|dynamic> <config> <seed>}"
+WORLD="${1:?usage: run_condition.sh <static|dynamic|random|corridor> <config> <seed>}"
 CONFIG="${2:?config, e.g. A}"
 SEED="${3:?seed, e.g. 0}"
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-BAGS="${BAGS_DIR:-$HOME/bags/official}"
+SCALE="${NOISE_SCALE:-1}"
+case "$WORLD" in
+  static|dynamic)  BAGS="${BAGS_DIR:-$HOME/bags/official}" ;;
+  random|corridor) BAGS="${BAGS_DIR:-$HOME/bags/level3}" ;;
+  *) echo "unknown world: $WORLD"; exit 1 ;;
+esac
 NOISY="${NOISY_DIR:-$HOME/bags/noisy}"
-if [ "$SEED" = 0 ]; then SET=seed0; else SET=seeds1-10; fi     # clean development runs vs. the official runs
+if [[ "$WORLD" = random || "$WORLD" = corridor ]]; then SET=level3/worlds
+elif [ "$SEED" = 0 ]; then SET=seed0                           # clean development runs
+elif [ "$SCALE" != 1 ]; then SET="level3/noise_sweep/x$SCALE"
+elif [ "$CONFIG" = F ]; then SET=level3/config_f
+else SET=seeds1-10; fi                                         # the official runs
 RUN="${RESULTS_DIR:-$REPO/results/$SET}/${CONFIG}/${WORLD}/s${SEED}"
 RATE="${RATE:-1}"
 RVIZ="${RVIZ:-false}"
@@ -42,7 +59,18 @@ die() { printf '\033[31mERROR: %s\033[0m\n' "$*"; exit 1; }
 [[ "$SEED" =~ ^[0-9]+$ ]] || die "seed must be a number (0 = clean bag, 1-10 = noisy)"
 [ -d "$BAGS/$WORLD" ] || die "no bag at $BAGS/$WORLD -- run: bash Code/pipeline/fetch_bags.sh"
 if [ -f "$RUN/metrics.json" ] && [ "${RERUN:-0}" != 1 ]; then echo "$RUN already done (RERUN=1 to redo)"; exit 0; fi
-[ "$(pgrep -fc 'ros2 bag play' || true)" = 0 ] || die "another replay is running -- one run at a time"
+[[ "$SEED" != 0 || "$SCALE" = 1 ]] || die "seed 0 is the clean bag: no noise to scale"
+CAMERA=True
+if [ "${NO_CAMERA:-0}" = 1 ]; then
+  [[ "$CONFIG" =~ ^[ABD]$ ]] || die "config $CONFIG needs the camera topics (NO_CAMERA=1 is for A, B, D)"
+  CAMERA=False
+fi
+if [ "${PARALLEL:-0}" = 1 ]; then
+  [[ "$CONFIG" =~ ^[ABD]$ ]] || die "config $CONFIG depends on the machine's load: run it alone, not with PARALLEL=1"
+  [ -n "${ROS_DOMAIN_ID:-}" ] || die "PARALLEL=1 needs a ROS_DOMAIN_ID of its own"
+else
+  [ "$(pgrep -fc 'ros2 bag play' || true)" = 0 ] || die "another replay is running -- one run at a time"
+fi
 
 echo "== checking the bag"
 ( cd "$BAGS" && grep " $WORLD/" SHA256SUMS | sha256sum -c --quiet - ) || die "$WORLD bag checksum mismatch"
@@ -52,12 +80,15 @@ if [ "$SEED" = 0 ]; then
   BAG_INFO="bag_sha256: $OFFICIAL_SHA"
 else
   BAG="$NOISY/${WORLD}_s${SEED}"
+  NOISE_ARGS=()
+  if [ "$SCALE" != 1 ]; then BAG="${BAG}_x${SCALE}"; NOISE_ARGS+=(--scale "$SCALE"); fi
+  if [ "$CAMERA" = False ]; then BAG="${BAG}_nocam"; NOISE_ARGS+=(--no-camera); fi
   if [ ! -d "$BAG" ]; then
-    echo "== making the noisy bag $BAG (seed $SEED, ~1.5 min)"
+    echo "== making the noisy bag $BAG (seed $SEED, noise x$SCALE, ~1.5 min; ~15 s without camera)"
     "$VENV_PY" "$REPO/Code/noise_injection/inject_noise.py" "$WORLD" "$SEED" --bags "$BAGS" --out "$BAG" \
-      || die "noise injection failed"
+      ${NOISE_ARGS[@]+"${NOISE_ARGS[@]}"} || die "noise injection failed"
   fi
-  # The noisy bag must be the one its noise.yaml describes: this world and seed, noise scale 1, made from this
+  # The noisy bag must be the one its noise.yaml describes: this world, seed and noise scale, made from this
   # official bag, and unchanged since (its SHA-256).
   read -r N_WORLD N_SEED N_SCALE N_CAM N_SRC N_SHA N_COMMIT < <("$VENV_PY" - "$BAG/noise.yaml" <<'PY'
 import sys, yaml
@@ -65,7 +96,7 @@ n = yaml.safe_load(open(sys.argv[1]))
 print(n['world'], n['seed'], float(n['scale']), n['camera'], n['source_sha256'], n['sha256'], n.get('commit', '?'))
 PY
 ) || die "can't read $BAG/noise.yaml"
-  [ "$N_WORLD $N_SEED $N_SCALE $N_CAM" = "$WORLD $SEED 1.0 True" ] \
+  [ "$N_WORLD $N_SEED $N_SCALE $N_CAM" = "$WORLD $SEED $(awk -v s="$SCALE" 'BEGIN{printf (s==int(s)) ? "%.1f" : "%g", s}') $CAMERA" ] \
     || die "$BAG/noise.yaml is for world $N_WORLD, seed $N_SEED, scale $N_SCALE, camera $N_CAM -- not this run"
   [ "$N_SRC" = "$OFFICIAL_SHA" ] || die "$BAG was made from a different official $WORLD bag"
   MCAP=$(ls "$BAG"/*.mcap)
@@ -73,6 +104,10 @@ PY
   BAG_INFO="bag_sha256: $N_SHA   # noisy copy, seed $SEED
 official_bag_sha256: $OFFICIAL_SHA
 noise_commit: $N_COMMIT"
+  [ "$SCALE" = 1 ] || BAG_INFO="$BAG_INFO
+noise_scale: $SCALE   # every noise magnitude x $SCALE"
+  [ "$CAMERA" = True ] || BAG_INFO="$BAG_INFO
+bag_without_camera: true   # same noise on every other topic"
 fi
 # Start from an empty run folder, but keep the RViz2 screenshot(s) the user saved there (rviz*.png).
 KEEP=$(mktemp -d)
@@ -126,4 +161,4 @@ GT_RUN=$(grep -c . "$RUN/traj_gt.tum")
 
 echo "== scoring"
 "$VENV_PY" "$REPO/Code/evaluation/metrics.py" "$RUN"
-python3 "$REPO/Code/evaluation/collect_results.py" "$(dirname "$(dirname "$(dirname "$RUN")")")"
+[ "${COLLECT:-1}" = 0 ] || python3 "$REPO/Code/evaluation/collect_results.py" "$(dirname "$(dirname "$(dirname "$RUN")")")"

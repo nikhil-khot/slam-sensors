@@ -7,7 +7,7 @@ docs linked in the last column. **IP** = [Implementation Proposal](Implementatio
 Owners: **Michael** = lidar (configs A, B) · **Nikhil** = IMU + EKF (config D) · **Alyssa** = camera (configs C, E).
 Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two shared recordings: [README](../README.md).
 
-> **Where we are (2026-12-15):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
+> **Where we are (2026-12-17):** Stages **0–2 ✅** — all three machines set up; the two official bags are GitHub release
 > `bags-v1` (`bash Code/pipeline/fetch_bags.sh`); one command per run (`bash Code/pipeline/run_condition.sh static A 0`).
 > **Stage 3:** noise injection (3.1) ✅, custom EKF (3.2) ✅, lidar odometry (3.3) ✅ — **every config A–E runs, and every
 > seed-0 condition 1–10 has a result**. Camera pipeline (3.4) ✅: C and E track the whole route since a replay fix
@@ -17,7 +17,8 @@ Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two s
 > [`results/seeds1-10/`](../results/seeds1-10/) ([`results.csv`](../results/seeds1-10/results.csv): one row per run). Mean SLAM ATE over
 > 10 seeds, static / dynamic (cm): A 4.13 / 10.31 · B 33.71 / 17.29 · C 40.79 / 41.55 · D 5.58 / 11.30 · E 44.26 / 43.42.
 > **Stage 5:** statistics + plots (5.1) ✅ — findings in [`results/seeds1-10/summary.md`](../results/seeds1-10/summary.md).
-> Next: the written analysis (5.2). The clean development runs stay in [`results/seed0/`](../results/seed0/). Task-by-task status: [`Progress.md`](Progress.md).
+> Written analysis (5.2) 🟡: draft in [`Deliverables/Written Analysis.md`](../Deliverables/Written%20Analysis.md), lidar section done, IMU/EKF and camera sections to be written by their owners. The clean development runs stay in [`results/seed0/`](../results/seed0/).
+> **Stage 6 (Level 3) ✅:** Config F, the random world, the corridor and the noise sweep: 180 runs scored, findings in [`results/level3/summary.md`](../results/level3/summary.md) (6.5 forfeited). Task-by-task status: [`Progress.md`](Progress.md).
 
 ## Overview
 
@@ -29,7 +30,7 @@ Configs A–F and condition numbers 1–12: IP §1. Why everything runs on two s
 | 3 | Modules | 2 | Noise injection, EKF, lidar odometry, RTAB-Map, full evaluation — every config working on both bags | Nov 18 – Dec 1 |
 | 4 | Runs | 2 | Freeze, check the machines agree, run all 100 runs | Dec 2–8 |
 | 5 | Analysis | 2 | Statistics, plots, written analysis | Dec 9–15 |
-| 6 | Extensions | 3 (extra credit) | More sensors, harder worlds (incl. walking people), noise sweep — only after Stage 4 | if time allows |
+| 6 | Extensions | 3 (extra credit) | Full fusion (Config F), harder worlds, noise sweep — only after Stage 4 | if time allows |
 
 Level 1 = Stages 0–2 (done = the proposal's success criteria) · Level 2 = Stages 3–5 (the core result) · Level 3 = Stage 6.
 Weekly milestones: IP §5 · If time runs short: IP §6.
@@ -43,7 +44,7 @@ Weekly milestones: IP §5 · If time runs short: IP §6.
 | **C** | camera only (visual odometry) → RTAB-Map | Alyssa | **5** | **6** | task 3.4 | 4.2 |
 | **D** | lidar + EKF (wheel odometry + IMU) → slam_toolbox | Nikhil | **7** | **8** | task 3.2 | 4.2 |
 | **E** | camera + EKF (visual odometry + IMU) → RTAB-Map | Alyssa | **9** | **10** | task 3.4 | 4.2 |
-| **F** *(Level 3)* | lidar + EKF (wheel, IMU, visual odometry) | Alyssa + Nikhil | 11 | 12 | task 6.1 | 6.1 |
+| **F** *(Level 3)* | lidar + EKF (wheel, IMU, visual odometry) | Michael | 11 | 12 | task 6.1 | 6.1 |
 
 Every config is first made to work on **both** bags (static and dynamic) with seed 0 in its own task; the official
 numbers are 10 noisy seeds per condition in Stage 4.2.
@@ -77,7 +78,7 @@ numbers are 10 noisy seeds per condition in Stage 4.2.
 | 5.1 | Statistics + plots | all | mean ± std, paired tests, bar charts, error-over-time, overlays | IP §4.5 |
 | 5.2 | Written analysis | each owner | Report section per sensor + what the IMU contributes + strengths and limits of each sensor (was 0.3) | — |
 | **6** | **Extensions** (only after Stage 4) | | | |
-| 6.1 | Config F, conditions 11–12 | Alyssa + Nikhil | 20 runs evaluated like Level 2 | IP §1, §4.3 |
+| 6.1 | Config F, conditions 11–12 | Michael | 20 runs evaluated like Level 2 | IP §1, §4.3 |
 | 6.2 | Random-motion world + long corridor | Michael | New bag(s), Config A + D re-run | IP §5 |
-| 6.4 | Noise-level sweep (×0.5, ×1, ×2, ×4) | Nikhil | ATE vs. noise level for A vs. D; crossover point reported | IP §4.1 |
-| 6.5 | Walking-people world | Michael | A third bag: the dynamic lab with 3 animated walking people (Gazebo actors) instead of the cylinders, same route; lidar sees their legs; Config A + D (+ C) re-run and compared with the cylinder world (ATE, ghost cells) | [`Questions.md`](Questions.md) X5 (added 2026-12-03) |
+| 6.4 | Noise-level sweep (×0.5, ×1, ×2, ×4) | Michael | ATE vs. noise level for A vs. D; crossover point reported | IP §4.1 |
+| 6.5 | Walking-people world — **forfeited 2026-12-16** | Michael | Won't be done. Was: a third bag: the dynamic lab with 3 animated walking people (Gazebo actors) instead of the cylinders, same route; lidar sees their legs; Config A + D (+ C) re-run and compared with the cylinder world (ATE, ghost cells) | [`Questions.md`](Questions.md) X5 (added 2026-12-03) |

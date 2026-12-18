@@ -22,7 +22,8 @@ SURFACE, INK, INK2, GRID = '#fcfcfb', '#0b0b0b', '#52514e', '#e6e5e1'
 TRUTH, SLAM, ODOM = '#3a3a38', '#257de0', '#f47230'
 # The odometry each config gives SLAM (traj_odom.tum = pose_recorder's odom_topic for that config)
 ODOM_LABEL = {'A': 'Wheel odometry', 'B': 'Lidar odometry (rf2o)', 'C': 'Camera odometry (RTAB-Map)',
-              'D': 'EKF odometry (wheels + IMU)', 'E': 'EKF odometry (camera + IMU)'}
+              'D': 'EKF odometry (wheels + IMU)', 'E': 'EKF odometry (camera + IMU)',
+              'F': 'EKF odometry (wheels + IMU + camera)'}
 
 
 def to_start_frame(traj, start_se3):

@@ -4,6 +4,7 @@
   ~/.venvs/slam-eval/bin/python Code/slam_ekf/tools/run_offline.py ~/bags/noisy/static_s1_nocam ~/ekf/static_s1
   ... run_offline.py ~/bags/official/static ~/ekf/static_s0                      # the clean bag
   ... run_offline.py <bag> <out> --set odom_w_sigma_from_v=0.2                   # try other filter values
+  ... run_offline.py <bag> <out> --vo <run folder of Config C>/traj_odom.tum      # + visual odometry (Config F)
 
 Writes into <out>: traj_ekf.tum (the EKF pose at every odometry message), traj_odom.tum (the bag's wheel odometry),
 traj_gt.tum (ground truth), ekf_metrics.json (ATE + RPE of EKF and odometry, same alignment as
@@ -67,18 +68,31 @@ def read_bag(bag, odom_topic='/odom', imu_topic='/imu'):
     return msgs, odom, gt
 
 
+def read_vo(tum, after):
+    """Visual odometry poses from a TUM file, without RTAB-Map's empty "lost" poses."""
+    rows = []
+    for line in open(tum):
+        t, x, y, _, qx, qy, qz, qw = map(float, line.split()[:8])
+        if t > after and qx * qx + qy * qy + qz * qz + qw * qw > 0.25:
+            rows.append(('vo', t, x, y, math.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('bag', type=Path)
     ap.add_argument('out', type=Path)
     ap.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     ap.add_argument('--set', action='append', default=[], metavar='NAME=VALUE', help='override a filter value')
+    ap.add_argument('--vo', type=Path, help='also fuse this visual odometry (TUM file), as in Config F')
     args = ap.parse_args()
     params, raw_params = load_params(args.config, args.set)
 
     msgs, odom, gt = read_bag(args.bag)
     if not odom or not gt:
         sys.exit(f'{args.bag}: no /odom or /ground_truth messages')
+    if args.vo:
+        msgs += read_vo(args.vo, after=odom[0][0])
     out, ekf = run(msgs, params, initial_pose=odom[0][1:])     # start where the odometry starts (its frame)
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -94,6 +108,8 @@ def main():
               'ekf': ate_rpe(args.out / 'traj_gt.tum', args.out / 'traj_ekf.tum'),
               'odometry': ate_rpe(args.out / 'traj_gt.tum', args.out / 'traj_odom.tum'),
               'final_gyro_bias_rad_s': ekf.bias, 'odom_speeds_rejected': ekf.n_rejected}
+    if args.vo:
+        result['visual_odometry'] = {'updates': ekf.n_vo, 'rejected': ekf.n_vo_rejected}
     (args.out / 'ekf_metrics.json').write_text(json.dumps(result, indent=2) + '\n')
     e, o = result['ekf'], result['odometry']
     print(f"{args.bag.name}: EKF ATE {e['ate_rmse_m'] * 100:.2f} cm (max {e['ate_max_m'] * 100:.2f}), "

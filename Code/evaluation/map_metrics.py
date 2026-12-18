@@ -21,6 +21,10 @@ face pressed against a wall or another object -- the robot can't see those.
                         exactly on the grid's edge is cut off in some maps (rounding), not missed by SLAM
 - Ghost obstacles: occupied cells inside the area a moving obstacle covers in lab_dynamic (its circle path + body
   radius + TOL) and farther than TOL from any static surface. Counted in the static world too, where it must be ~0.
+- Level 3 worlds (Stage 6.2; true map and random paths from Code/tb3_slam_sim/tools/level3_worlds.py): in the corridor nothing
+  moves. In the random world the obstacles roam the whole room, right up to the walls, so a wall drawn too far in would look
+  like a ghost: there a ghost must lie on an obstacle's path (+ body radius + TOL) and farther than GHOST_CLEAR_RANDOM from any
+  static surface, and every other cell counts for the map accuracy.
 - Failure flag (did SLAM lose track?): failed if the scored poses cover less than MIN_COVERAGE of the true path
   (tracking stopped part-way) or the SLAM error ever exceeds MAX_ERROR_M (it carried on in the wrong place).
 """
@@ -35,16 +39,33 @@ TOL = 0.10            # m: a cell counts as on a surface within 10 cm (2 map cel
 SAMPLE_STEP = 0.01    # m between samples on the true surfaces
 MIN_COVERAGE = 0.95   # failure: less than 95 % of the true path scored
 MAX_ERROR_M = 2.0     # failure: SLAM more than 2 m off at any moment
+GHOST_CLEAR_RANDOM = 0.20  # m, random world only (see above); 0 false ghosts in the 20 static-world maps of A and D
 OCCUPIED_BELOW = 100  # map.pgm (trinary): occupied 0, unknown 205, free 254
 
 LAYOUT = Path(__file__).resolve().parents[1] / 'tb3_slam_sim' / 'tools' / 'lab_layout.py'
+LEVEL3 = LAYOUT.with_name('level3_worlds.py')
 
 
-def load_layout():
-    spec = importlib.util.spec_from_file_location('lab_layout', LAYOUT)
-    lay = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(lay)
-    return lay
+def _load(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_layout(world='static'):
+    """The layout of a world: static, dynamic (lab_layout.py), random or corridor (level3_worlds.py)."""
+    if world in ('random', 'corridor'):
+        level3 = _load(LEVEL3)
+        lay = level3.layout(world)
+        lay.RANDOM_PATHS = level3.random_paths() if world == 'random' else {}
+        return lay
+    return _load(LAYOUT)
+
+
+def world_of(run):
+    """The world of a run folder <config>/<world>/s<seed>."""
+    return Path(run).resolve().parent.name
 
 
 def static_shapes(lay):
@@ -92,6 +113,18 @@ def mover_zones(lay):
     return np.array([(cx, cy, pr + br + TOL) for cx, cy, pr, _, _, br, _ in lay.MOVERS.values()], float)
 
 
+def on_random_path(lay, wx, wy):
+    """Is the point on the area an obstacle of the random world swept (path + body radius + TOL) during the drive?"""
+    hit = np.zeros(wx.shape, bool)
+    for name, path in lay.RANDOM_PATHS.items():
+        reach = lay.MOVERS[name][5] + TOL
+        for (_, ax, ay), (_, bx, by) in zip(path, path[1:]):
+            dx, dy = bx - ax, by - ay
+            f = np.clip(((wx - ax) * dx + (wy - ay) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
+            hit |= np.hypot(wx - ax - f * dx, wy - ay - f * dy) <= reach
+    return hit
+
+
 def read_tum_first_pose(path):
     with open(path) as f:
         for line in f:
@@ -120,10 +153,12 @@ def read_occupied(run):
     return np.c_[ox + (cols + 0.5) * res, oy + (h - rows - 0.5) * res], res, extent
 
 
-def evaluate(run, slam=None, gt_path_length_m=None):
-    """{'map': ..., 'failure': ...} for one run folder. slam = metrics.json's 'slam' part (for the failure flag)."""
+def evaluate(run, slam=None, gt_path_length_m=None, world=None):
+    """{'map': ..., 'failure': ...} for one run folder. slam = metrics.json's 'slam' part (for the failure flag).
+    world: which true map to use (default: the run folder's own world)."""
     run = Path(run)
-    lay = load_layout()
+    world = world_of(run) if world is None else world
+    lay = load_layout(world)
     boxes, circles = static_shapes(lay)
     out = {}
 
@@ -136,12 +171,15 @@ def evaluate(run, slam=None, gt_path_length_m=None):
         from scipy.spatial import cKDTree
         surface = surface_samples(lay, boxes, circles)
         d_static, _ = cKDTree(surface).query(np.c_[wx, wy])                 # to the nearest visible true surface
-        zones = mover_zones(lay)
+        zones = mover_zones(lay) if world != 'random' and lay.MOVERS else np.empty((0, 3))
         in_zone = np.zeros(wx.shape, bool)
         for cx, cy, r in zones:
             in_zone |= np.hypot(wx - cx, wy - cy) <= r
         ghost = in_zone & (d_static > TOL)
         mapped = ~in_zone
+        if world == 'random':
+            ghost = on_random_path(lay, wx, wy) & (d_static > GHOST_CLEAR_RANDOM)
+            mapped = ~ghost
         sx, sy = surface[:, 0] - x0, surface[:, 1] - y0                    # world -> map frame
         mx, my = c * sx + s * sy, -s * sx + c * sy
         m = res / 2

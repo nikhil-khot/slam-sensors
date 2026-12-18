@@ -1,0 +1,11 @@
+world: random
+config: D
+seed: 1
+date: '2026-12-17T13:59:00-05:00'
+commit: 7d9b4ad
+bag_sha256: 6647fd29ad2393011ef70121cbb8567c7d4a0a70d31a119c9546fa5dde985c98   # noisy copy, seed 1
+official_bag_sha256: d511d5289eddbc6af07834aa7f5a485b1bf412d24aa113657214c0ecb0da277b
+noise_commit: 7d9b4ad
+bag_without_camera: true   # same noise on every other topic
+machine: x86_64 283b58f3   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}

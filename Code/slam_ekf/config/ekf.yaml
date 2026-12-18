@@ -4,6 +4,7 @@ slam_ekf:
   ros__parameters:
     use_sim_time: true
     odom_topic: /odom              # Config E: visual odometry instead
+    vo_topic: ''                   # Config F: /rtabmap/odom (set by replay.launch.py); empty = no camera (Config D)
     imu_topic: /imu
     output_topic: /odometry/ekf
     odom_frame: odom
@@ -26,3 +27,11 @@ slam_ekf:
     gate_max_reject_s: 0.5
     use_accel: 0.0                # tried: not better than wheel speed alone, see README
     velocity_only_updates: 1.0
+
+    # Visual odometry (Config F only). Error of its motion over 3 s, measured on development seeds 11 + 12 (README)
+    vo_interval_s: 3.0
+    vo_sigma_forward: 0.042
+    vo_sigma_side: 0.108
+    vo_sigma_turn: 0.026
+    vo_corr_side_turn: -0.91
+    vo_gate_chi2: 16.27           # chi-square, 3 dof, 99.9 %

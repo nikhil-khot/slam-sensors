@@ -2,8 +2,11 @@
 
   ros2 run slam_ekf ekf_node --ros-args --params-file Code/slam_ekf/config/ekf.yaml
 
+Config F (Stage 6.1): with the parameter `vo_topic` set, the camera's visual odometry is a third input (EkfCore.vo).
+RTAB-Map reports a lost frame as an empty pose (all-zero orientation): that one is skipped.
+
 Deterministic on a bag replay: incoming messages are buffered and fed to the filter in header-stamp order, only up to
-the newest time both streams have reached -- so the result does not depend on the order callbacks happen to run in.
+the newest time all streams have reached -- so the result does not depend on the order callbacks happen to run in.
 One output (Odometry + TF) per odometry message, stamped with that message's time. Parameters: config/ekf.yaml.
 """
 import heapq
@@ -20,8 +23,9 @@ from tf2_ros import TransformBroadcaster
 from slam_ekf.ekf_core import EkfCore, EkfParams
 
 ROS_PARAMS = {'odom_topic': '/odom', 'imu_topic': '/imu', 'output_topic': '/odometry/ekf',
-              'odom_frame': 'odom', 'base_frame': 'base_footprint', 'publish_tf': True}
-IMU, ODOM = 0, 1          # at equal stamps the IMU message goes first (same rule as ekf_core.run)
+              'odom_frame': 'odom', 'base_frame': 'base_footprint', 'publish_tf': True,
+              'vo_topic': ''}     # visual odometry; empty = not used (Config D)
+IMU, ODOM, VO = 0, 1, 2   # at equal stamps the IMU message goes first (same rule as ekf_core.run)
 
 
 def stamp(msg):
@@ -54,7 +58,12 @@ class EkfNode(Node):
         # Reliable, deep queues: a dropped message would make the result depend on the machine's load
         self.create_subscription(Odometry, get('odom_topic'), lambda m: self.push(ODOM, m), 500)
         self.create_subscription(Imu, get('imu_topic'), lambda m: self.push(IMU, m), 2000)
-        self.get_logger().info(f'EKF on {get("odom_topic")} + {get("imu_topic")} -> {get("output_topic")}'
+        vo_topic = get('vo_topic')
+        if vo_topic:
+            self.latest[VO] = -math.inf
+            self.create_subscription(Odometry, vo_topic, lambda m: self.push(VO, m), 200)
+        self.get_logger().info(f'EKF on {get("odom_topic")} + {get("imu_topic")}{" + " + vo_topic if vo_topic else ""}'
+                               f' -> {get("output_topic")}'
                                + (f', TF {self.odom_frame} -> {self.base_frame}' if self.publish_tf else ''))
 
     def push(self, kind, msg):
@@ -69,6 +78,11 @@ class EkfNode(Node):
             t, kind, _, msg = heapq.heappop(self.queue)
             if kind == IMU:
                 self.ekf.imu(t, msg.angular_velocity.z, msg.linear_acceleration.x)
+                continue
+            if kind == VO:
+                p, q = msg.pose.pose.position, msg.pose.pose.orientation
+                if self.started and q.z * q.z + q.w * q.w + q.x * q.x + q.y * q.y > 0.25:
+                    self.ekf.vo(t, p.x, p.y, yaw_of(q))
                 continue
             if not self.started:            # start where the odometry starts (its frame)
                 p = msg.pose.pose
@@ -113,6 +127,8 @@ def main():
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        if node.ekf.n_vo:
+            print(f'visual odometry: {node.ekf.n_vo} updates, {node.ekf.n_vo_rejected} rejected by the gate')
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

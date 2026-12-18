@@ -64,6 +64,8 @@ ODOM_METRICS = ('odom_ate_rmse_cm', 'odom_heading_rmse_deg')
 T = np.arange(2.0, 198.5, 0.5)   # s, common time axis for the error curves
 LEG1 = (T >= 6) & (T <= 57)      # first leg: straight along x, from x = 1.8 m to 8.6 m
 LEG1_END = (T >= 45) & (T <= 57)
+LEG_ENDS = {'leg 1': 58.0, 'leg 2': 98.0, 'leg 3': 156.0, 'leg 4': 198.0}   # s, just before each turn and at the end
+CART = (T >= 108) & (T <= 118)   # dynamic world: an obstacle (Cart N) moves in the camera's view, early on leg 3
 
 
 # ---------------------------------------------------------------- data
@@ -223,6 +225,21 @@ def write_tables(table, runs, tests):
               '| Robot at x (m) | ' + ' | '.join(f'{x:g}' for x in spots) + ' |', '|' + '---|' * (len(spots) + 1),
               '| static world | ' + ' | '.join(str(beams_along_x(x)) for x in spots) + ' |',
               '| dynamic world | ' + ' | '.join(str(beams_along_x(x, movers=True)) for x in spots) + ' |', '']
+    lines += ['## Error along the route (mean over 10 seeds)', '',
+              'SLAM error at the end of each leg. *108-118 s* = largest position error in that time; in the dynamic world the '
+              'obstacle "Cart N" is in front of the camera then.', '',
+              '| Config | World | ' + ' | '.join(f'Position, end of {k} (cm)' for k in LEG_ENDS) + ' | '
+              + ' | '.join(f'Heading, end of {k} (°)' for k in LEG_ENDS) + ' | Position, 108-118 s (cm): mean, lowest-highest seed |',
+              '|' + '---|' * 11]
+    for c in NAMES:
+        for w in WORLDS:
+            pos, head = (curves(runs, c, w, 'slam', k) for k in ('pos_curve', 'head_curve'))
+            at = [int(np.argmin(np.abs(T - t))) for t in LEG_ENDS.values()]
+            peak = pos[:, CART].max(axis=1)
+            lines.append(f'| {c} ({NAMES[c]}) | {w} | ' + ' | '.join(f'{pos[:, i].mean():.1f}' for i in at) + ' | '
+                         + ' | '.join(f'{head[:, i].mean():.1f}' for i in at)
+                         + f' | {peak.mean():.0f}, {peak.min():.0f}-{peak.max():.0f} |')
+    lines.append('')
     for key, (label, unit, digits) in METRICS.items():
         rows = [t for t in tests if t['metric'] == key]
         lines += [f'## {label} ({unit}): planned comparisons', '',

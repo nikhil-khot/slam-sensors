@@ -1,0 +1,11 @@
+world: corridor
+config: A
+seed: 5
+date: '2026-12-17T14:10:36-05:00'
+commit: 7d9b4ad
+bag_sha256: 8a68e82e100a45f43a786a5ddaa3bb87ce856d7d6cdd1f429dd8c14bd3913460   # noisy copy, seed 5
+official_bag_sha256: fb0cab84dc23f4b36e08eaf2ac6cf1ab94f7b13beaf15401ea11bb9857b123cf
+noise_commit: 7d9b4ad
+bag_without_camera: true   # same noise on every other topic
+machine: x86_64 283b58f3   # CPU type + anonymous machine ID (no user/host names in git)
+versions: {ros_gz: '0.244.27', slam_toolbox: '2.6.10', evo: '1.38.0'}
