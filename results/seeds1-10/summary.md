@@ -103,6 +103,9 @@ More figures: [error during the run](analysis/error_over_time.png) · [all 100 S
 - **10 seeds** show large differences, not small ones. The seeds vary the sensor noise, not the route or the obstacles.
 - **C and E vary from run to run** on the same data (RTAB-Map runs in real time), which adds to their spread. In seeds 1–3 their visual odometry
   also processed fewer frames (1521–2748 of 3019 in 11 of 12 runs) because the laptop was busier; we saw no link with the ATE.
+- **The camera images have a rendering flaw** (found 2026-12-16): posters hang 2 mm in front of the walls, and from 4 m on about 15 % of the poster views miss more than a
+  fifth of the poster for single frames (closer than 3 m: practically none). C and E may be somewhat worse than with clean images; not measured by how much. Check:
+  [`poster_flicker.py`](../../Code/evaluation/poster_flicker.py).
 - **Noise model:** wheel slip always lowers the measured distance, and the lidar noise (1 cm) is optimistic compared with the
   real sensor's datasheet.
 - **A and D have practically the same odometry in both worlds** (same route, same noise seeds), so the odometry result counts once, not twice.

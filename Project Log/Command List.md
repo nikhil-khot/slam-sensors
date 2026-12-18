@@ -90,7 +90,6 @@ The setup scripts live in the repo's `Code/setup/` folder (`cd ~/eece5550_ws/src
 |---|---|
 | `ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true` | Lidar SLAM (Configs A, B, D). `use_sim_time:=true` is required with Gazebo or bag replay |
 | `ros2 run nav2_map_server map_saver_cli -f ~/maps/my_map` | Save the current `/map` as `my_map.pgm` + `my_map.yaml` (`mkdir -p ~/maps` first) |
-| *(planned)* `ros2 launch rtabmap_launch rtabmap.launch.py ...` | Visual SLAM (Configs C, E) — the RGB-D camera topics now exist; launch settings still to do |
 
 ## 6. RViz2 🐧
 
@@ -176,6 +175,7 @@ evo lives in `~/.venvs/slam-eval`; its commands are on your PATH. Order is alway
 | `~/.venvs/slam-eval/bin/python Code/evaluation/plot_run.py results/seed0/A/static/s0` | Picture of a run → `plot.png`: map + true / SLAM / odometry paths, and position error over time |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/summarize.py --seed 0` | Summary of one seed from `results/seed0/results.csv` → `results/seed0/summary_s0_table.md` (Conditions 1–10: trajectory table + map/failure table) + `results/seed0/summary_s0_ate.png` (ATE bar chart). `--plot-runs` also redraws every run's `plot.png` and `map_check.png` |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/analyze_seeds.py` | **Statistics of the 100 official runs** (5.1, ~45 s, changes no run): mean ± std, paired Wilcoxon tests with Holm correction, figures → `results/seeds1-10/analysis/`. The findings in `results/seeds1-10/summary.md` are written by hand *(tested 2026-12-15)* |
+| `~/.venvs/slam-eval/bin/python Code/evaluation/report_figures.py` | Draws figures 3–7 of the final report (one IEEE column wide, 8-pt text) from the official runs → `Deliverables/Report Figures/` (~2 min) |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/poster_flicker.py static` | How often distant posters vanish from the simulated camera images (Questions O9; `static` or `dynamic`, ~1 min, reads the official bag) *(tested 2026-12-16)* |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/metrics.py results/seed0/A/static/s0` | Re-score a run → `metrics.json`: ATE, RPE, map accuracy, ghost cells, failure flag (run by `run_condition.sh`) |
 | `~/.venvs/slam-eval/bin/python Code/evaluation/map_metrics.py results/seed0/A/dynamic/s0 --plot results/seed0/A/dynamic/s0/map_check.png` | Map accuracy, ghost cells and failure flag of a run, printed (not saved); `--plot` draws the map against the true map |
